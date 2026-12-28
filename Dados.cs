@@ -27,13 +27,13 @@ public class Classe
     public static readonly Classe[] Todas = {
         new Classe("Guerreiro",   0,   "BBCEE", "Alabarda",      "CCFFF", 12, 3.5f, .62f),
         new Classe("Ladino",      0,   "FBFCC", "Duas adagas",   "FSFFF", 6,  2f,   .20f, false, .25f),
-        new Classe("Mago",        0,   "FCFAB", "Cajado",        "FFFAC", 9,  12f,  .50f, true),
-        new Classe("Clérigo",     25,  "BFDFB", "Clava",         "BFFFC", 11, 2.5f, .52f),
-        new Classe("Bruto",       25,  "AFBFD", "Machado",       "AFFFF", 16, 2.8f, .78f),
-        new Classe("Caçador",     10,  "FBDFC", "Besta",         "FAFFF", 14, 14f,  .75f, true),
-        new Classe("Shaman",      50,  "CDFFA", "Machado de mão","CDFFB", 10, 2.3f, .44f),
-        new Classe("Missionário", 100, "DAFBA", "Arma deífica",  "FBFFB", 9,  12f,  .44f, true, .05f, true),
-        new Classe("Pistoleiro",  100, "FAEBD", "2 revólveres",  "FAFFF", 7,  11f,  .18f, true),
+        new Classe("Mago",        200,   "FCFAB", "Cajado",        "FFFAC", 9,  12f,  .50f, true),
+        new Classe("Clérigo",     100,  "BFDFB", "Clava",         "BFFFC", 11, 2.5f, .52f),
+        new Classe("Bruto",       100,  "AFBFD", "Machado",       "AFFFF", 16, 2.8f, .78f),
+        new Classe("Caçador",     200,  "FBDFC", "Besta",         "FAFFF", 14, 14f,  .75f, true),
+        new Classe("Shaman",      200,  "CDFFA", "Machado de mão","CDFFB", 10, 2.3f, .44f),
+        new Classe("Missionário", 350, "DAFBA", "Arma deífica",  "FBFFB", 9,  12f,  .44f, true, .05f, true),
+        new Classe("Pistoleiro",  350, "FAEBD", "2 revólveres",  "FAFFF", 7,  11f,  .18f, true),
     };
 }
 
