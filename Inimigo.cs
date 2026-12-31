@@ -115,10 +115,15 @@ public class Inimigo : MonoBehaviour
         vidaMax = vida = Mathf.Max(1f, vidaInicial * 0.4f); // -60% de vida
         dano = danoBase;
         mortoVivo = ehMortoVivo; atirador = ehAtirador; tipo = tipoInimigo;
-        if (tipo == TipoInimigo.Lobo) velocidade = 6.2f;
-        else if (tipo == TipoInimigo.Slime) velocidade = 3.2f;
-        else if (tipo == TipoInimigo.Ourico) velocidade = 3.8f;
+        if (tipo == TipoInimigo.Lobo) velocidade = 9.2f;
+        else if (tipo == TipoInimigo.Slime) velocidade = 4.2f;
+        else if (tipo == TipoInimigo.Ourico) velocidade = 4.8f;
         else if (tipo == TipoInimigo.Morcego) velocidade = 8.4f;
+        else if (tipo == TipoInimigo.PlantaEspinhos)
+        {
+            velocidade = 0f;
+            raioVisao = 27f; // campo de observação maior
+        }
 
         if (chefe) raioVisao = 18f;
         EscolherNovaDirecaoPatrulha();
@@ -514,12 +519,12 @@ public class Inimigo : MonoBehaviour
             }
         }
 
-        if (vendoJogador && tipo == TipoInimigo.PlantaEspinhos && dist <= 3.5f && Time.time >= proximoEspinhos)
+        if (vendoJogador && tipo == TipoInimigo.PlantaEspinhos && dist <= raioVisao && Time.time >= proximoEspinhos)
         {
             proximoEspinhos = Time.time + 2.2f;
             var g = Jogo.Forma(PrimitiveType.Cube, transform.position + dir * .8f, new Vector3(.2f, .2f, .7f), new Color(.25f, .85f, .25f), null);
             g.transform.forward = dir;
-            g.AddComponent<ProjetilEspinhoVenenoso>().Criar(jogo, alvo, dir, 10f, dano * .6f, 3f);
+            g.AddComponent<ProjetilEspinhoVenenoso>().Criar(jogo, alvo, dir, 12f, dano * .6f, 3.5f);
         }
     }
 }
