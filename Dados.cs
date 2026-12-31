@@ -2,29 +2,30 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public static class Nota
-{
-    const string L = "FEDCBAS";
-    public static int Pontos(char n) => n == 'S' ? 35 : L.IndexOf(n) * 5;
-    public static int Nivel(int p) => p >= 35 ? 6 : Math.Min(p / 5, 5);
-    public static char Letra(int p) => L[Nivel(p)];
-}
-
 public class Classe
 {
-    public string nome, atributos, arma, escala;
-    public int custo, dano;
-    public float alcance, recarga, crit;
-    public bool distancia, sagrado;
+    public string nome;
+    public int custo;
+    public int[] atributos; // FOR, DES, CON, MEN, SAB
+    public Arma armaInicial;
 
-    public Classe(string n, int c, string at, string ar, string esc, int d, float al, float rec,
-                  bool dist = false, float cr = .05f, bool sag = false)
+    public Classe(string n, int cu, int[] attr, Arma arma)
     {
-        nome = n; custo = c; atributos = at; arma = ar; escala = esc;
-        dano = d; alcance = al; recarga = rec; distancia = dist; crit = cr; sagrado = sag;
+        nome = n;
+        custo = cu;
+        atributos = attr;
+        armaInicial = arma;
+    }
+
+    static Arma ArmaPorNome(string nomeArma)
+    {
+        foreach (var a in Arma.Todas)
+            if (a.nome == nomeArma) return a;
+        return Arma.Todas[0];
     }
 
     public static readonly Classe[] Todas = {
+<<<<<<< HEAD
         new Classe("Guerreiro",   0,   "BBCEE", "Alabarda",      "CCFFF", 12, 3.5f, .62f),
         new Classe("Ladino",      0,   "FBFCC", "Duas adagas",   "FSFFF", 6,  2f,   .20f, false, .25f),
         new Classe("Mago",        200,   "FCFAB", "Cajado",        "FFFAC", 9,  12f,  .50f, true),
@@ -34,133 +35,344 @@ public class Classe
         new Classe("Shaman",      200,  "CDFFA", "Machado de mão","CDFFB", 10, 2.3f, .44f),
         new Classe("Missionário", 350, "DAFBA", "Arma deífica",  "FBFFB", 9,  12f,  .44f, true, .05f, true),
         new Classe("Pistoleiro",  350, "FAEBD", "2 revólveres",  "FAFFF", 7,  11f,  .18f, true),
+=======
+        new Classe("Guerreiro",   0,  new[] { 4, 2, 4, 1, 1 }, ArmaPorNome("Espada curta")),
+        new Classe("Ladino",      0,  new[] { 1, 5, 2, 1, 1 }, ArmaPorNome("Duas adagas")),
+        new Classe("Mago",        0,  new[] { 1, 2, 2, 5, 2 }, ArmaPorNome("Varinha de aprendiz")),
+        new Classe("Clérigo",     0,  new[] { 2, 1, 3, 2, 4 }, ArmaPorNome("Cajado do peregrino")),
+        new Classe("Bruto",       15, new[] { 5, 1, 5, 1, 1 }, ArmaPorNome("Porrete")),
+        new Classe("Caçador",     15, new[] { 2, 4, 2, 1, 2 }, ArmaPorNome("Arco curto")),
+        new Classe("Shaman",      20, new[] { 2, 2, 3, 2, 4 }, ArmaPorNome("Machadinha")),
+        new Classe("Missionário", 20, new[] { 2, 1, 3, 2, 4 }, ArmaPorNome("Cajado do peregrino")),
+        new Classe("Pistoleiro",  25, new[] { 1, 5, 2, 2, 1 }, ArmaPorNome("Revólver")),
+>>>>>>> 0c7dc2d (Porcoes de cura)
     };
 }
 
 public class Carta
 {
     public string nome, classe, chaveNivel;
-    public int nivelMax;
     public Action<Jogador> efeito;
+    public int nivelMax;
     public Habilidade habilidade;
 
-    public Carta(string n, Action<Jogador> e, string c = null, string chave = null, int maxNv = 1, Habilidade hab = null)
+    public Carta(string n, Action<Jogador> ef, string cl = null, string ch = null, int max = 1, Habilidade hab = null)
     {
-        nome = n; efeito = e; classe = c; chaveNivel = chave; nivelMax = maxNv; habilidade = hab;
+        nome = n; efeito = ef; classe = cl; chaveNivel = ch; nivelMax = max; habilidade = hab;
     }
 
-    static readonly List<Carta> Todas = new List<Carta> {
-        new Carta("+1 Força (Nv. máx 10)", j => j.SubirAtributo(0, 1), null, "AttrFor", 10),
-        new Carta("+1 Destreza (Nv. máx 10)", j => j.SubirAtributo(1, 1), null, "AttrDes", 10),
-        new Carta("+1 Constituição (+25 vida)", j => { j.SubirAtributo(2, 1); j.vidaMax += 25; j.vida += 25; }, null, "AttrCon", 10),
-        new Carta("+1 Mente (Nv. máx 10)", j => j.SubirAtributo(3, 1), null, "AttrMen", 10),
-        new Carta("+1 Sabedoria (Nv. máx 10)", j => j.SubirAtributo(4, 1), null, "AttrSab", 10),
-        new Carta("Cura 50% da vida", j => j.Curar(j.vidaMax * .5f)),
-        new Carta("Passos leves: +15% velocidade", j => j.velocidade *= 1.15f),
-        new Carta("Sede de sangue: +8% roubo de vida", j => j.roubo += .08f),
+    public static readonly Carta[] Todas = {
+        // Gerais (Atributos - Nv.1 a 10)
+        new Carta("+1 Força", j => j.GanharAtributo(0, 1), null, "AttrFor", 10),
+        new Carta("+1 Destreza", j => j.GanharAtributo(1, 1), null, "AttrDes", 10),
+        new Carta("+1 Constituição (+25 vida)", j => j.GanharAtributo(2, 1), null, "AttrCon", 10),
+        new Carta("+1 Mente", j => j.GanharAtributo(3, 1), null, "AttrMen", 10),
+        new Carta("+1 Sabedoria", j => j.GanharAtributo(4, 1), null, "AttrSab", 10),
 
-        new Carta("Projétil perfurante", j => j.perfura = true, "Mago"),
-        new Carta("Sobrecarga: +30% dano", j => j.bonus += .3f, "Mago"),
-        new Carta("Projéteis extras: +1 projétil", j => j.projeteisExtras += 1, "Mago", "ProjExtra", 4),
-        new Carta("Imbuir gelo (habilidade: +gelo nos ataques)", null, "Mago", "ImbuirGelo", 3,new Habilidade("Imbuir Gelo", 10f, (j, g) => j.AtivarImbuirGelo(), 16f)),
-        new Carta("Bola de fogo (escala Inteligência)", null, "Mago", "BolaFogo", 3, new Habilidade("Bola de Fogo", 6f, (j, g) => j.LancarBolaDeFogo(), 18f)),
-        new Carta("Foco ígneo (círculos explosivos)", null, "Mago", "FocoIgneo", 3, new Habilidade("Foco Ígneo", 8f, (j, g) => j.ColocarFocoIgneo(), 20f)),
-        new Carta("Disparo estelar (perfura + extras)", null, "Mago", "DisparoEstelar", 3, new Habilidade("Disparo Estelar", 7f, (j, g) => j.LancarDisparoEstelar(), 22f)),
-        new Carta("Onda de choque (raio + paralisia)", null, "Mago", "OndaChoque", 3, new Habilidade("Onda de Choque", 6f, (j, g) => j.LancarOndaChoque(), 16f)),
+        // Guerreiro
+        new Carta("Espadas afiadas (+5 dano/nv)", j => j.bonusDanoEspada += 5f, "Guerreiro", "EspadasAfiadas", 5),
+        new Carta("Lâmina veloz (+velocidade corpo a corpo)", j => j.bonusVelocidadeCorpo += 5f, "Guerreiro", "LaminaVeloz", 3),
+        new Carta("Emenda giratória (+25% giro extra/nv)", j => j.chanceGiroExtra += .25f, "Guerreiro", "EmendaGiratoria", 3),
+        new Carta("Maestria com alabarda (+20% crítico/nv)", j => j.bonusCritAlabarda += .20f, "Guerreiro", "MaestriaAlabarda", 3),
+        new Carta("Fintar (perfurante crítico)", null, "Guerreiro", "Fintar", 3,
+            new Habilidade("Fintar", 6f, (j, g) => j.FintarAtaque(), 14f)),
+        new Carta("Pose de batalha (+defesa e crítico)", null, "Guerreiro", "PoseBatalha", 5,
+            new Habilidade("Pose de Batalha", 8f, (j, g) => j.AtivarPoseBatalha(), 14f)),
+        new Carta("Explosão belicosa (40 + B FOR perfurante e cortante)", null, "Guerreiro", "ExplosaoBelicosa", 1,
+            new Habilidade("Explosão Belicosa", 7f, (j, g) => j.UsarExplosaoBelicosa(), 50f)),
 
-        new Carta("Muralha: -20% dano recebido", j => j.defesa *= .8f, "Guerreiro"),
-        new Carta("Golpe giratório: ataca em 360°", j => j.angulo = 180, "Guerreiro"),
-        new Carta("Fintar (perfura + crítico auto)", null, "Guerreiro", "Fintar", 3, new Habilidade("Fintar", 6f, (j, g) => j.FintarAtaque(), 14f)),
-        new Carta("Espadas afiadas: +5 dano com espadas", j => j.bonusEspadaDano += 5f, "Guerreiro", "Espadas", 5),
-        new Carta("Lâmina veloz: +5 velocidade corpo a corpo", j => j.bonusVelocidadeCorpo += 5f, "Guerreiro", "VelCorpo", 3),
-        new Carta("Emenda giratória: chance de giro extra", j => j.chanceEmendaGiratoria = Math.Min(.75f, j.chanceEmendaGiratoria + .25f), "Guerreiro", "Emenda", 3),
-        new Carta("Maestria com alabarda: +20% crítico", j => j.bonusCritAlabarda += .20f, "Guerreiro", "AlabardaCrit", 3),
+        // Ladino
+        new Carta("Esquiva (+5% +2%/nv chance de desviar)", j => { }, "Ladino", "Esquiva", 10),
+        new Carta("Arremessar adagas (3 + nv adagas)", null, "Ladino", "ArremessarAdagas", 4,
+            new Habilidade("Arremessar Adagas", 5f, (j, g) => j.ArremessarAdagas(), 14f)),
+        new Carta("Adagas peçonhentas (+5% veneno/nv)", j => j.chanceVenenoExtra += .05f, "Ladino", "AdagasPeconhentas", 5),
+        new Carta("Caçador de feridas (+20% dano em sangrando/veneno)", j => j.bonusDanoFerida += .20f, "Ladino", "CacadorFeridas", 3),
+        new Carta("Lâminas tóxicas", null, "Ladino", "VenenoLaminas", 3,
+            new Habilidade("Veneno Lâminas", 10f, (j, g) => j.AtivarVenenoArmas(5f), 15f)),
+        new Carta("Bomba de fumaça", null, "Ladino", "BombaFumaca", 3,
+            new Habilidade("Bomba de Fumaça", 11f, (j, g) => j.LancarBombaFumaca(4f), 18f)),
 
-        new Carta("Assassino: +20% crítico", j => j.crit += .2f, "Ladino"),
-        new Carta("Sombra: dash recarrega 2x mais rápido", j => j.recargaDash *= .5f, "Ladino"),
-        new Carta("Arremessar adagas", null, "Ladino", "ArremessarAdagas", 4, new Habilidade("Arremessar Adagas", 5f, (j, g) => j.ArremessarAdagas(), 14f)),
-        new Carta("Lâminas tóxicas: veneno temporário", null, "Ladino", "VenenoLaminas", 3, new Habilidade("Veneno Lâminas", 10f, (j, g) => j.AtivarVenenoArmas(5f), 15f)),
-        new Carta("Bomba de fumaça: confunde inimigos", null, "Ladino", "BombaFumaca", 3, new Habilidade("Bomba de Fumaça", 11f, (j, g) => j.LancarBombaFumaca(4f), 18f)),
-        new Carta("Adagas peçonhentas: +5% chance veneno", j => j.chanceVenenoExtra += .05f, "Ladino", "VenenoExtra", 5),
-        new Carta("Caçador de feridas: +20% vs sangrando/veneno", j => j.bonusSangueVeneno += .20f, "Ladino", "SangueVeneno", 3),
+        // Mago
+        new Carta("Projéteis extras (+1 projétil/nv)", j => j.projeteisExtras++, "Mago", "ProjeteisExtras", 4),
+        new Carta("Imbuir gelo", null, "Mago", "ImbuirGelo", 3,
+            new Habilidade("Imbuir Gelo", 10f, (j, g) => j.AtivarImbuirGelo(), 16f)),
+        new Carta("Bola de fogo", null, "Mago", "BolaDeFogo", 3,
+            new Habilidade("Bola de Fogo", 6f, (j, g) => j.LancarBolaDeFogo(), 18f)),
+        new Carta("Foco ígneo", null, "Mago", "FocoIgneo", 3,
+            new Habilidade("Foco Ígneo", 8f, (j, g) => j.CriarFocoIgneo(), 20f)),
+        new Carta("Disparo estelar", null, "Mago", "DisparoEstelar", 3,
+            new Habilidade("Disparo Estelar", 7f, (j, g) => j.LancarDisparoEstelar(), 22f)),
+        new Carta("Onda de choque", null, "Mago", "OndaChoque", 3,
+            new Habilidade("Onda de Choque", 6f, (j, g) => j.LancarOndaChoque(), 16f)),
 
-        new Carta("Luz sagrada: ataques deíficos", j => j.sagrado = true, "Clérigo"),
-        new Carta("Fé curativa: +2% dano mágico por cura", j => j.ganhoMagiaPorCura = true, "Clérigo", "FeCurativa", 3),
-        new Carta("Golpe elétrico: crítico causa raio", j => j.golpeEletricoChance = Math.Min(1f, j.golpeEletricoChance + .35f), "Clérigo", "GolpeEletrico", 3),
-        new Carta("Prece ampliada: +2% + Sabedoria em curas", j => j.curaExtraPct += .02f, "Clérigo", "PreceAmpliada", 3),
-        new Carta("Fogaréu sagrado", null, "Clérigo", "FogareuSagrado", 3, new Habilidade("Fogaréu Sagrado", 8f, (j, g) => j.FogareuSagrado(), 20f)),
-        new Carta("Domínio das tumbas: dano necrótico", j => j.AtualizarDominioTumbas(), "Clérigo", "DominioTumbas", 3),
+        // Clérigo
+        new Carta("Fé curativa (+dano mágico por cura)", j => j.ganhoMagiaPorCura = true, "Clérigo", "FeCurativa", 3),
+        new Carta("Golpe elétrico (+35% raio no crítico)", j => j.chanceRaioCritico += .35f, "Clérigo", "GolpeEletrico", 3),
+        new Carta("Prece ampliada (+2% cura/nv)", j => j.bonusCuraPct += .02f, "Clérigo", "PreceAmpliada", 3),
+        new Carta("Domínio das tumbas (+dano necrótico)", j => j.bonusNecroticoArma += 2f, "Clérigo", "DominioTumbas", 3),
+        new Carta("Fogaréu sagrado", null, "Clérigo", "FogareuSagrado", 3,
+            new Habilidade("Fogaréu Sagrado", 8f, (j, g) => j.FogareuSagrado(), 20f)),
 
-        new Carta("Fúria (habilidade: +35% dano temporário)", null, "Bruto", "FuriaHab", 1, new Habilidade("Fúria", 12f, (j, g) => j.AtivarFuria(6f), 16f)),
-        new Carta("Berserk: menos vida = mais físico/fogo", j => j.berserkAtivo = true, "Bruto", "Berserk", 3),
-        new Carta("Furioso: dano escala ao apanhar", null, "Bruto", "Furioso", 3, new Habilidade("Furioso", 10f, (j, g) => j.AtivarFurioso(5f), 16f)),
-        new Carta("Fanático: +1% vida máx por abate", j => j.fanaticoNivel = Math.Min(5, j.fanaticoNivel + 1), "Bruto", "Fanatico", 5),
-        new Carta("Fúria ardente: fogo e crítico", null, "Bruto", "FuriaArdente", 3, new Habilidade("Fúria Ardente", 12f, (j, g) => j.AtivarFuriaArdente(5f), 20f)),
+        // Bruto
+        new Carta("Fanático (+1% vida máx e cura ao matar)", j => j.fanaticoNv++, "Bruto", "Fanatico", 5),
+        new Carta("Berserk (mais dano com pouca vida)", j => j.berserk = true, "Bruto", "Berserk", 3),
+        new Carta("Fúria (+35% dano, +20% recebido)", null, "Bruto", "Furia", 1,
+            new Habilidade("Fúria", 12f, (j, g) => j.AtivarFuria(6f), 16f)),
+        new Carta("Furioso (dano ao apanhar)", null, "Bruto", "Furioso", 3,
+            new Habilidade("Furioso", 10f, (j, g) => j.AtivarFurioso(5f), 16f)),
+        new Carta("Fúria ardente (ataques de fogo + crítico)", null, "Bruto", "FuriaArdente", 3,
+            new Habilidade("Fúria Ardente", 12f, (j, g) => j.AtivarFuriaArdente(5f), 20f)),
 
-        new Carta("Virote perfurante", j => j.perfura = true, "Caçador"),
+        // Caçador
+        new Carta("Armadilha de prego (10+5/nv perfurante + sangramento)", null, "Caçador", "ArmadilhaPrego", 3,
+            new Habilidade("Armadilha de Prego", 7f, (j, g) => j.ColocarArmadilhaPrego(), 15f)),
+        new Carta("Arame farpado surpresa (8-12 perfurante, sangramento, paralisia)", null, "Caçador", "ArameFarpado", 3,
+            new Habilidade("Arame Farpado", 9f, (j, g) => j.ColocarArameFarpado(), 18f)),
 
-        new Carta("Espírito do urso: +25% dano, -15% recebido", j => { j.bonus += .25f; j.defesa *= .85f; }, "Shaman"),
-        new Carta("Magia do vento: bolas quicantes", null, "Shaman", "MagiaDoVento", 3, new Habilidade("Magia do Vento", 7f, (j, g) => j.MagiaDoVento(), 18f)),
-        new Carta("Raízes: prende e crítico em fogo", null, "Shaman", "Raizes", 3, new Habilidade("Raízes", 9f, (j, g) => j.InvocarRaizes(5f), 18f)),
-        new Carta("Árvore da vida: maçãs curativas", null, "Shaman", "ArvoreVida", 3, new Habilidade("Árvore da Vida", 14f, (j, g) => j.AtivarArvoreVida(7f), 22f)),
-        new Carta("Espírito da águia: velocidade e vento/caos", null, "Shaman", "EspiritoAguia", 3, new Habilidade("Espírito da Águia", 11f, (j, g) => j.AtivarEspiritoAguia(6f), 18f)),
+        // Shaman
+        new Carta("Magia do vento", null, "Shaman", "MagiaDoVento", 3,
+            new Habilidade("Magia do Vento", 7f, (j, g) => j.MagiaDoVento(), 18f)),
+        new Carta("Raízes (fogo sempre crítico)", null, "Shaman", "Raizes", 3,
+            new Habilidade("Raízes", 9f, (j, g) => j.InvocarRaizes(5f), 18f)),
+        new Carta("Árvore da vida (maçãs de cura)", null, "Shaman", "ArvoreVida", 3,
+            new Habilidade("Árvore da Vida", 14f, (j, g) => j.AtivarArvoreVida(7f), 22f)),
+        new Carta("Espírito da águia (+vel e dano vento)", null, "Shaman", "EspiritoAguia", 3,
+            new Habilidade("Espírito da Águia", 11f, (j, g) => j.AtivarEspiritoAguia(6f), 18f)),
+        new Carta("Pomba da vida (10s: cura 1%-10% ao levar dano, 50 energia)", null, "Shaman", "PombaDaVida", 3,
+            new Habilidade("Pomba da Vida", 15f, (j, g) => j.AtivarPombaDaVida(), 50f)),
+        new Carta("Lobos espirituais (30 vida, 5-10 + C SAB, atrai foco, 40 energia)", null, "Shaman", "LobosEspirituais", 3,
+            new Habilidade("Lobos Espirituais", 14f, (j, g) => j.InvocarLoboEspiritual(), 40f)),
 
-        new Carta("Fé ardente: +30% dano", j => j.bonus += .3f, "Missionário"),
-        new Carta("Lança deífica", null, "Missionário", "LancaDeifica", 3, new Habilidade("Lança Deífica", 7f, (j, g) => j.LancarLancaDeifica(), 18f)),
-        new Carta("Consagração: arma com dano deífico", j => j.AtualizarDeificoArma(), "Missionário", "Consagracao", 3),
+        // Missionário
+        new Carta("Consagração (+dano deífico)", j => j.bonusDeificoArma += 2f, "Missionário", "Consagracao", 3),
+        new Carta("Lança deífica (vai e volta)", null, "Missionário", "LancaDeifica", 3,
+            new Habilidade("Lança Deífica", 7f, (j, g) => j.LancarLancaDeifica(), 18f)),
 
-        new Carta("Gatilho rápido: +30% cadência", j => j.cadencia *= .7f, "Pistoleiro"),
+        // Pistoleiro
+        new Carta("Tiro fulmegante (Nv.1-5: 14 + DES perfurante, 50% +6%/nv sangramento no crítico)", null, "Pistoleiro", "TiroFulmegante", 5,
+            new Habilidade("Tiro Fulmegante", 5f, (j, g) => j.AtirarTiroFulmegante(false), 14f)),
+        new Carta("Tiro fulmegante faminto (+10% sangramento, +1.25% duração, cura = dano ao matar)", null, "Estrela Encoraçada", "TiroFulmeganteFaminto", 1,
+            new Habilidade("Tiro Fulmegante Faminto", 5f, (j, g) => j.AtirarTiroFulmegante(true), 14f)),
+        new Carta("Dança de balas (Nv.1-5: 5-10 tiros ricocheteantes, +2 dano e +0.25s/nv)", null, "Pistoleiro", "DancaBalas", 5,
+            new Habilidade("Dança de Balas", 8f, (j, g) => j.AtivarDancaDeBalas(), 18f)),
+        new Carta("Tiro explosivo (Nv.1-5: 20+6 fogo, 30% atordoar; Abstrato Nv.5: atrai +10% área +1.25s)", null, "Pistoleiro", "TiroExplosivo", 5,
+            new Habilidade("Tiro Explosivo", 7f, (j, g) => j.AtirarTiroExplosivo(), 18f)),
+        new Carta("Atirador focado (Nv.1-5: 0.50s+0.10s/nv, -4%-2%/nv CD, +10%+3%/nv crit)", null, "Pistoleiro", "AtiradorFocado", 5,
+            new Habilidade("Atirador Focado", 9f, (j, g) => j.AtivarAtiradorFocado(), 15f)),
 
-        new Carta("Tentáculo: +8 ataque", j => j.bonusDanoTentaculo += 8f, "Estrela Encoraçada", "TentDano", 5),
-        new Carta("Tentáculo: +1.5 alcance", j => j.bonusAlcanceTentaculo += 1.5f, "Estrela Encoraçada", "TentAlcance", 5),
-        new Carta("Tentáculo: +6 cura", j => j.bonusCuraTentaculo += 6f, "Estrela Encoraçada", "TentCura", 5),
+        // Estrela Encoraçada
+        new Carta("Tentáculo: +8 ataque", j => j.tentaculoDano += 8f, "Estrela Encoraçada", "TentaculoAtk", 5),
+        new Carta("Tentáculo: +1.5 alcance", j => j.tentaculoAlcance += 1.5f, "Estrela Encoraçada", "TentaculoAlc", 5),
+        new Carta("Tentáculo: +6 cura", j => j.tentaculoCura += 6f, "Estrela Encoraçada", "TentaculoCura", 5),
+        new Carta("Véu rubro (slot Nv.1-5: +duração e sangramento)", null, "Estrela Encoraçada", "VeuRubro", 5,
+            new Habilidade("Véu Rubro", 10f, (j, g) => j.AtivarVeuRubro(), 18f)),
+        new Carta("Fome de carne (+12% roubo de vida)", j => j.rouboVida += .12f, "Estrela Encoraçada"),
+        new Carta("Pacto (+40% dano, -5 CON, -25 vida máx.)", j => { j.multDano *= 1.4f; j.pontos[2] = Mathf.Max(0, j.pontos[2] - 5); j.vidaMax = Mathf.Max(20f, j.vidaMax - 25f); }, "Estrela Encoraçada"),
 
-        new Carta("Buraco Negro (gasta 55 energia, até Nv.10)", null, "O Abstrato", "BuracoNegro", 10, new Habilidade("Buraco Negro", 14f, (j, g) => j.InvocarBuracoNegro(), 55f)),
-        new Carta("Pedras Ricocheteantes (1s, 3 dano)", null, "O Abstrato", "PedrasRicochete", 5, new Habilidade("Pedras Ricocheteantes", 6f, (j, g) => j.AtirarPedrasRicocheteantes(), 15f)),
-        new Carta("Disparo de Fortuna (Nv.1-10, consome moedas)", null, "O Trapaceiro", "DisparoFortuna", 10, new Habilidade("Disparo de Fortuna", 8f, (j, g) => j.DispararFortuna(), 10f)),
+        // O Trapaceiro
+        new Carta("Disparo de Fortuna (gasta moedas)", null, "O Trapaceiro", "DisparoFortuna", 10,
+            new Habilidade("Disparo de Fortuna", 6f, (j, g) => j.UsarDisparoFortuna(), 12f)),
+        new Carta("Bolsos fundos (+1x ouro)", j => j.ouro += 1, "O Trapaceiro"),
+        new Carta("Dado viciado (+15% crítico)", j => j.crit += .15f, "O Trapaceiro"),
+        new Carta("Mão leve (+3 Destreza)", j => j.GanharAtributo(1, 3), "O Trapaceiro"),
+
+        // O Abstrato
+        new Carta("Buraco Negro (atrai e causa dano)", null, "O Abstrato", "BuracoNegro", 10,
+            new Habilidade("Buraco Negro", 16f, (j, g) => j.UsarBuracoNegro(), 55f)),
+        new Carta("Pedras Ricocheteantes", null, "O Abstrato", "PedrasRicocheteantes", 5,
+            new Habilidade("Pedras Ricocheteantes", 9f, (j, g) => j.UsarPedrasRicocheteantes(), 18f)),
+        new Carta("Entropia (+15% caos)", j => j.caos += .15f, "O Abstrato"),
+        new Carta("Elemento instável (+30% dano)", j => j.multDano *= 1.3f, "O Abstrato"),
+        new Carta("Fórmula impossível (+3 Mente)", j => j.GanharAtributo(3, 3), "O Abstrato"),
+
+        // Der'lux
+        new Carta("Bênção (+0.5 vida/s)", j => j.regen += .5f, "Der'lux"),
+        new Carta("Vigília (+4 Sabedoria)", j => j.GanharAtributo(4, 4), "Der'lux"),
+        new Carta("Manto (reduz fraqueza necrótica para 0.8x)", j => j.fraquezaNecrotica = .8f, "Der'lux"),
     };
-
-    static Carta() => Todas.AddRange(new[] {
-        new Carta("Véu rubro: tecla E te deixa invisível por 3s", j => j.veu = true, "Estrela Encoraçada"),
-        new Carta("Fome de carne: +12% roubo de vida", j => j.roubo += .12f, "Estrela Encoraçada"),
-        new Carta("Pacto: +40% dano, -5 Constituição, -25 vida máx.", j => { j.bonus += .4f; j.pontos[2] = Math.Max(0, j.pontos[2] - 5); j.vidaMax = Math.Max(10, j.vidaMax - 25); j.vida = Math.Min(j.vida, j.vidaMax); }, "Estrela Encoraçada"),
-        new Carta("Bolsos fundos: +1x ouro", j => j.ouro += 1, "O Trapaceiro"),
-        new Carta("Dado viciado: +15% crítico", j => j.crit += .15f, "O Trapaceiro"),
-        new Carta("Mão leve: +3 Destreza", j => j.SubirAtributo(1, 3), "O Trapaceiro"),
-        new Carta("Entropia: +15% chance de efeito caótico", j => j.caos += .15f, "O Abstrato"),
-        new Carta("Elemento instável: +30% dano", j => j.bonus += .3f, "O Abstrato"),
-        new Carta("Fórmula impossível: +3 Mente", j => j.SubirAtributo(3, 3), "O Abstrato"),
-        new Carta("Bênção: +0,5 de vida por segundo", j => j.regen += .5f, "Der'lux"),
-        new Carta("Vigília: +4 Sabedoria", j => j.SubirAtributo(4, 4), "Der'lux"),
-        new Carta("Manto: resiste ao dano necrótico", j => j.fraquezaNecro = .8f, "Der'lux"),
-    });
 
     public static List<Carta> Sortear(string classe, string entidade, Jogador j)
     {
-        var p = Todas.FindAll(c =>
+        var pool = new List<Carta>();
+        foreach (var c in Todas)
         {
-            bool ehAtributoMax = !string.IsNullOrEmpty(c.chaveNivel) && c.chaveNivel.StartsWith("Attr") && j.NivelCarta(c.chaveNivel) >= c.nivelMax;
-            bool nvOk = string.IsNullOrEmpty(c.chaveNivel) || j.NivelCarta(c.chaveNivel) < c.nivelMax || ehAtributoMax;
-            if (!nvOk) return false;
+            if (c.chaveNivel == "TiroFulmeganteFaminto")
+            {
+                bool podeEvoluir = entidade == "Estrela Encoraçada" && j.NivelCarta("TiroFulmegante") >= 5 && j.NivelCarta("TiroFulmeganteFaminto") == 0;
+                if (!podeEvoluir) continue;
+                pool.Add(c);
+                continue;
+            }
 
-            bool classeOk = c.classe == null || c.classe == classe || c.classe == entidade || ehAtributoMax;
-            if (!classeOk) return false;
-
-            if (c.nome.StartsWith("Véu rubro") && j.veu) return false;
-            if (c.nome.Contains("perfurante") && j.perfura) return false;
-            if (c.nome.StartsWith("Golpe giratório") && j.angulo >= 180) return false;
-            if (c.nome.StartsWith("Luz sagrada") && j.sagrado) return false;
-            if (c.habilidade != null && string.IsNullOrEmpty(c.chaveNivel) && j.JaTemHabilidade(c.habilidade.nome)) return false;
-            return true;
-        });
-
-        var r = new List<Carta>();
-        while (r.Count < 3 && p.Count > 0)
-        {
-            int i = UnityEngine.Random.Range(0, p.Count);
-            r.Add(p[i]);
-            p.RemoveAt(i);
+            if (c.classe != null && c.classe != classe && c.classe != entidade) continue;
+            if (!string.IsNullOrEmpty(c.chaveNivel) && j.NivelCarta(c.chaveNivel) >= c.nivelMax) continue;
+            pool.Add(c);
         }
-        return r;
+
+        var res = new List<Carta>();
+        while (res.Count < 3 && pool.Count > 0)
+        {
+            int idx = UnityEngine.Random.Range(0, pool.Count);
+            res.Add(pool[idx]);
+            pool.RemoveAt(idx);
+        }
+        return res;
+    }
+}
+
+public static class Nota
+{
+    public static int Nivel(int pontos)
+    {
+        if (pontos >= 10) return 6; // S
+        if (pontos >= 8) return 5; // A
+        if (pontos >= 6) return 4; // B
+        if (pontos >= 4) return 3; // C
+        if (pontos >= 2) return 2; // D
+        if (pontos >= 1) return 1; // E
+        return 0;                   // F
+    }
+
+    public static char Letra(int pontos)
+    {
+        switch (Nivel(pontos))
+        {
+            case 6: return 'S';
+            case 5: return 'A';
+            case 4: return 'B';
+            case 3: return 'C';
+            case 2: return 'D';
+            case 1: return 'E';
+            default: return 'F';
+        }
+    }
+}
+
+public class OndaChao : MonoBehaviour
+{
+    float fim;
+
+    public static GameObject Criar(Vector3 pos, float raio, Color cor, float duracao, Transform seguir = null)
+    {
+        var g = Jogo.Forma(
+            PrimitiveType.Cylinder,
+            new Vector3(pos.x, 0.06f, pos.z),
+            new Vector3(raio * 2f, 0.02f, raio * 2f),
+            cor,
+            seguir
+        );
+        var col = g.GetComponent<Collider>();
+        if (col) Destroy(col);
+
+        var onda = g.AddComponent<OndaChao>();
+        onda.fim = Time.time + Mathf.Max(0.05f, duracao);
+        return g;
+    }
+
+    void Update()
+    {
+        if (Time.time >= fim) Destroy(gameObject);
+    }
+}
+
+public class FlashDano : MonoBehaviour
+{
+    Renderer rend;
+    Color corOriginal;
+    bool temCorOriginal;
+    float fim;
+
+    public void Piscar(Color cor, float duracao = 0.09f)
+    {
+        if (!rend) rend = GetComponent<Renderer>();
+        if (!rend) return;
+
+        if (!temCorOriginal)
+        {
+            corOriginal = rend.material.HasProperty("_BaseColor")
+                ? rend.material.GetColor("_BaseColor")
+                : rend.material.color;
+            temCorOriginal = true;
+        }
+
+        AplicarCor(cor);
+        fim = Time.time + duracao;
+    }
+
+    void AplicarCor(Color c)
+    {
+        if (rend.material.HasProperty("_BaseColor")) rend.material.SetColor("_BaseColor", c);
+        if (rend.material.HasProperty("_Color")) rend.material.SetColor("_Color", c);
+    }
+
+    void Update()
+    {
+        if (temCorOriginal && Time.time >= fim)
+        {
+            AplicarCor(corOriginal);
+            Destroy(this);
+        }
+    }
+}
+
+public static class RegrasAtributos
+{
+    public static float CalcularBonusEscalaArma(Jogador dono, int indiceAtributo, char letraEscala)
+    {
+        if (dono == null || indiceAtributo < 0 || indiceAtributo >= dono.pontos.Length) return 0f;
+
+        float mult;
+        switch (char.ToUpper(letraEscala))
+        {
+            case 'S': mult = 2.0f; break;
+            case 'A': mult = 1.5f; break;
+            case 'B': mult = 1.1f; break;
+            case 'C': mult = 0.8f; break;
+            case 'D': mult = 0.5f; break;
+            case 'E': mult = 0.25f; break;
+            default: mult = 0f; break;
+        }
+
+        return dono.pontos[indiceAtributo] * mult;
+    }
+}
+
+public class NumeroDano : MonoBehaviour
+{
+    string texto;
+    Color cor;
+    Vector3 posMundo;
+    float fim;
+    Camera cam;
+
+    public static void Criar(Vector3 pos, float valor, bool critico = false, bool perfurante = false)
+    {
+        var g = new GameObject("NumeroDano");
+        var nd = g.AddComponent<NumeroDano>();
+        nd.texto = Mathf.RoundToInt(valor).ToString();
+        nd.cor = critico ? Color.yellow : (perfurante ? new Color(1f, 0.5f, 0.2f) : Color.white);
+        nd.posMundo = pos + Vector3.up * 1.8f + new Vector3(UnityEngine.Random.Range(-0.4f, 0.4f), 0f, UnityEngine.Random.Range(-0.4f, 0.4f));
+        nd.fim = Time.time + 0.65f;
+        nd.cam = Camera.main;
+    }
+
+    void Update()
+    {
+        posMundo += Vector3.up * 2.2f * Time.deltaTime;
+        if (Time.time >= fim) Destroy(gameObject);
+    }
+
+    void OnGUI()
+    {
+        if (!cam) cam = Camera.main;
+        if (!cam) return;
+
+        Vector3 sp = cam.WorldToScreenPoint(posMundo);
+        if (sp.z < 0f) return;
+
+        Color prev = GUI.color;
+        GUI.color = cor;
+        GUI.Label(new Rect(sp.x - 20f, Screen.height - sp.y - 12f, 60f, 24f), texto);
+        GUI.color = prev;
     }
 }

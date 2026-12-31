@@ -2,604 +2,391 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum TipoDano { Normal, Fogo, Gelo, Eletrico, Deifico, Necrotico }
-public enum RaridadeBau { Comum, Raro, Epico, Lendario }
-
 public class Habilidade
 {
     public string nome;
     public float recarga, custoEnergia;
     public Action<Jogador, Jogo> usar;
 
-    public Habilidade(string n, float r, Action<Jogador, Jogo> u, float custo = 15f)
-    { nome = n; recarga = r; custoEnergia = custo; usar = u; }
+    public Habilidade(string n, float r, Action<Jogador, Jogo> u, float custo = 0f)
+    {
+        nome = n; recarga = r; usar = u; custoEnergia = custo;
+    }
 
-    public static Habilidade[] Iniciais(string classe)
+    public static Habilidade Inicial(string classe)
     {
         switch (classe)
         {
-            case "Mago": return new[] { new Habilidade("Escudo Arcano", 8f, (j, g) => j.AtivarEscudo(4f, .4f), 14f), null, null };
-            case "Clérigo": return new[] { new Habilidade("Cura Divina", 7f, (j, g) => { j.Curar(30f); OndaChao.Criar(j.transform.position, 2.5f, new Color(.4f, 1f, .5f, .5f)); }, 15f), null, null };
-            case "Shaman": return new[] { new Habilidade("Aura de Urso", 10f, (j, g) => j.AtivarAuraUrso(5f), 16f), null, null };
-            case "Missionário": return new[] { new Habilidade("Área de Adoração", 12f, (j, g) => { OndaChao.Criar(j.transform.position, 6f, new Color(1f, .9f, .3f, .45f), 4f); j.AtivarAreaAdoracao(4f, 6f); }, 18f), null, null };
-            case "Pistoleiro": return new[] { new Habilidade("Disparada Rápida", 6f, (j, g) => j.DisparadaRapida(), 12f), null, null };
-            case "Guerreiro": return new[] { new Habilidade("Corte Amplo", 5f, (j, g) => j.GolpeEspecial(4f, 180f, 1.5f), 12f), null, null };
-            case "Ladino": return new[] { new Habilidade("Passo Sombrio", 5f, (j, g) => j.invisivelAte = Time.time + 2f, 12f), null, null };
-            case "Bruto": return new[] { new Habilidade("Pancada", 6f, (j, g) => j.GolpeEspecial(3.5f, 360f, 2f), 14f), null, null };
-            case "Caçador": return new[] { new Habilidade("Tiro Duplo", 4f, (j, g) => j.TiroDuplo(), 10f), null, null };
-            default: return new Habilidade[3];
+            case "Mago": return new Habilidade("Escudo Arcano", 8f, (j, g) => j.AtivarEscudoArcano(4f), 14f);
+            case "Clérigo": return new Habilidade("Cura Divina", 7f, (j, g) => j.Curar(30f), 15f);
+            case "Shaman": return new Habilidade("Aura de Urso", 10f, (j, g) => j.AtivarAuraUrso(5f), 16f);
+            case "Missionário": return new Habilidade("Área de Adoração", 12f, (j, g) => j.AtivarAdoracao(4f), 18f);
+            case "Pistoleiro": return new Habilidade("Disparada Rápida", 6f, (j, g) => j.DispararLeque(3), 12f);
+            case "Guerreiro": return new Habilidade("Corte Amplo", 5f, (j, g) => j.CorteAmplo(), 12f);
+            case "Ladino": return new Habilidade("Passo Sombrio", 5f, (j, g) => j.AtivarInvisivel(2f), 12f);
+            case "Bruto": return new Habilidade("Pancada", 6f, (j, g) => j.Pancada360(), 14f);
+            default: return new Habilidade("Tiro Duplo", 4f, (j, g) => j.DispararLeque(2), 10f);
         }
     }
 }
 
-public class BuracoChao : MonoBehaviour
-{
-    Jogo jogo; Jogador jogador; public float raio = 1.6f;
-    public void Criar(Jogo j, Jogador jog, float r = 1.6f) { jogo = j; jogador = jog; raio = r; Destroy(GetComponent<Collider>()); }
-
-    void Update()
-    {
-        if (!jogo || !jogo.Ativo) return;
-        if (jogador)
-        {
-            Vector3 diff = jogador.transform.position - transform.position; diff.y = 0f;
-            bool emDash = Input.GetKey(KeyCode.Space);
-            if (diff.magnitude <= raio * 0.72f && !emDash)
-                jogador.Ferir(999f, true);
-        }
-
-        foreach (var ini in jogo.inimigos.ToArray())
-        {
-            if (!ini || ini.ignoraParedes || ini.tipo == TipoInimigo.Morcego) continue;
-            Vector3 diff = ini.transform.position - transform.position; diff.y = 0f;
-            if (diff.magnitude <= raio * 0.6f)
-                ini.Ferir(999f, true, true, TipoDano.Normal);
-        }
-    }
-}
-
-public class EspinhosChaoCiclicos : MonoBehaviour
-{
-    Jogo jogo; Jogador alvo; float dano, proximoDano;
-    public void Criar(Jogo j, Jogador a, float d = 14f) { jogo = j; alvo = a; dano = d; Destroy(GetComponent<Collider>()); }
-
-    void Update()
-    {
-        if (!jogo || !jogo.Ativo || !alvo) return;
-        float ciclo = Time.time % 2.4f;
-        bool levantado = ciclo < 1.1f;
-        transform.localScale = new Vector3(1.4f, levantado ? 0.9f : 0.12f, 1.4f);
-
-        if (levantado && Time.time >= proximoDano)
-        {
-            Vector3 diff = alvo.transform.position - transform.position; diff.y = 0f;
-            if (diff.magnitude <= 1.15f) { proximoDano = Time.time + 0.7f; alvo.Ferir(dano, false); }
-        }
-    }
-}
-
-public class EspinhosParedeProximidade : MonoBehaviour
+public class ArmadilhaPregoCacador : MonoBehaviour
 {
     Jogo jogo;
-    Jogador alvo;
-    Vector3 dirParaDentro;
-    Vector3 posBase;
-    float dano, proximoDano, tempoRecolher;
-    bool armado = true;
-    bool estendido;
-    float extensaoAtual = -0.35f;
+    float raio = 1.8f, dano = 10f, chanceSang = 0.50f;
+    bool usada;
 
-    public void Criar(Jogo j, Jogador a, Vector3 direcaoParaDentro, float d = 16f)
+    public void Criar(Jogo j, float r = 1.8f, float d = 10f, float chanceSangramento = 0.50f)
     {
-        jogo = j;
-        alvo = a;
-        dirParaDentro = new Vector3(direcaoParaDentro.x, 0f, direcaoParaDentro.z).normalized;
-        if (dirParaDentro.sqrMagnitude < 0.001f) dirParaDentro = Vector3.left;
-        dano = d;
-        posBase = transform.position;
-
-        var col = GetComponent<Collider>();
-        if (col) Destroy(col);
-
-        var rendPai = GetComponent<Renderer>();
-        if (rendPai) rendPai.enabled = false;
-
-        Vector3 tangente = new Vector3(-dirParaDentro.z, 0f, dirParaDentro.x);
-        transform.rotation = Quaternion.LookRotation(dirParaDentro, Vector3.up);
-
-        int qtdPontas = 4;
-        float espaco = 0.42f;
-        for (int i = 0; i < qtdPontas; i++)
-        {
-            float offset = (i - (qtdPontas - 1) * 0.5f) * espaco;
-            Vector3 localPos = tangente * offset + Vector3.up * 0.45f;
-            var ponta = Jogo.Forma(
-                PrimitiveType.Cube,
-                posBase + localPos,
-                new Vector3(0.14f, 0.22f, 1.15f),
-                new Color(0.82f, 0.22f, 0.22f),
-                transform
-            );
-            ponta.transform.rotation = Quaternion.LookRotation(dirParaDentro, Vector3.up);
-            var c = ponta.GetComponent<Collider>();
-            if (c) Destroy(c);
-        }
-
-        // Comeca rente a face interna da parede
-        extensaoAtual = -0.35f;
-        transform.position = posBase + dirParaDentro * extensaoAtual;
-    }
-
-    void Update()
-    {
-        if (!jogo || !jogo.Ativo || !alvo) return;
-
-        Vector3 frenteDeteccao = posBase + dirParaDentro * 1.15f;
-        Vector3 diff = alvo.transform.position - frenteDeteccao;
-        diff.y = 0f;
-
-        if (armado && !estendido && diff.magnitude <= 1.65f)
-        {
-            estendido = true;
-            armado = false;
-            tempoRecolher = Time.time + 1.1f;
-            alvo.Ferir(dano, false);
-        }
-        else if (estendido && Time.time >= tempoRecolher)
-        {
-            estendido = false;
-        }
-        else if (!estendido && !armado && diff.magnitude > 2.8f)
-        {
-            armado = true;
-        }
-
-        float alvoExtensao = estendido ? 1.05f : -0.35f;
-        extensaoAtual = Mathf.MoveTowards(extensaoAtual, alvoExtensao, 10.5f * Time.deltaTime);
-        transform.position = posBase + dirParaDentro * extensaoAtual;
-
-        if (estendido && Time.time >= proximoDano)
-        {
-            Vector3 diffPonta = alvo.transform.position - (posBase + dirParaDentro * 0.65f);
-            diffPonta.y = 0f;
-            if (diffPonta.magnitude <= 1.15f)
-            {
-                proximoDano = Time.time + 0.6f;
-                alvo.Ferir(dano * 0.5f, false);
-            }
-        }
-    }
-}
-
-public class LaminaVaivem : MonoBehaviour
-{
-    Jogo jogo;
-    Jogador alvo;
-    Vector3 centro, eixo;
-    float amplitude, velocidade, dano, proximoDano, fase;
-
-    public void Criar(Jogo j, Jogador a, Vector3 posCentro, Vector3 dirEixo, float amp = 3.2f, float vel = 2.6f, float d = 18f)
-    {
-        jogo = j;
-        alvo = a;
-        centro = posCentro;
-        eixo = dirEixo.sqrMagnitude > 0.001f ? dirEixo.normalized : Vector3.right;
-        amplitude = amp;
-        velocidade = vel;
-        dano = d;
-        fase = UnityEngine.Random.Range(0f, Mathf.PI * 2f); // dessincroniza as lâminas
-        Destroy(GetComponent<Collider>());
-    }
-
-    void Update()
-    {
-        if (!jogo || !jogo.Ativo || !alvo) return;
-
-        float desloc = Mathf.Sin(Time.time * velocidade + fase) * amplitude;
-        transform.position = centro + eixo * desloc;
-
-        // Gira conforme o eixo principal de movimento
-        if (Mathf.Abs(eixo.y) > 0.5f)
-            transform.Rotate(Vector3.forward * 420f * Time.deltaTime);
-        else
-            transform.Rotate(Vector3.up * 420f * Time.deltaTime);
-
-        Vector3 diff = alvo.transform.position - transform.position;
-        if (diff.magnitude <= 1.2f && Time.time >= proximoDano)
-        {
-            proximoDano = Time.time + 0.55f;
-            alvo.Ferir(dano, false);
-        }
-    }
-}
-public class BarrilExplosivo : MonoBehaviour
-{
-    Jogo jogo; float raio = 4.2f, dano = 55f; bool explodiu;
-    public void Criar(Jogo j) { jogo = j; Destroy(GetComponent<Collider>()); }
-
-    void Update()
-    {
-        if (explodiu || !jogo || !jogo.Ativo) return;
-        foreach (var p in FindObjectsByType<Projetil>(FindObjectsSortMode.None))
-        {
-            if (!p) continue;
-            Vector3 diff = p.transform.position - transform.position; diff.y = 0f;
-            if (diff.magnitude <= 1.25f) { Explodir(); return; }
-        }
-    }
-
-    public void Explodir()
-    {
-        if (explodiu) return;
-        explodiu = true;
-        OndaChao.Criar(transform.position, raio, new Color(1f, 0.35f, 0.05f, 0.7f), 0.35f);
-        if (jogo.jogador && Vector3.Distance(jogo.jogador.transform.position, transform.position) <= raio)
-            jogo.jogador.Ferir(dano * 0.5f, false);
-        foreach (var ini in jogo.inimigos.ToArray())
-        {
-            if (!ini) continue;
-            if (Vector3.Distance(ini.transform.position, transform.position) <= raio)
-                ini.Ferir(dano, true, true, TipoDano.Fogo);
-        }
-        Destroy(gameObject);
-    }
-}
-
-public class MacaCurativa : MonoBehaviour
-{
-    Jogador alvo; float cura, fim;
-    public void Criar(Jogador a, float valorCura, float duracao = 6f) { alvo = a; cura = valorCura; fim = Time.time + duracao; Destroy(GetComponent<Collider>()); }
-
-    void Update()
-    {
-        if (!alvo || Time.time >= fim) { Destroy(gameObject); return; }
-        if (transform.position.y > .35f) transform.position += Vector3.down * 4.5f * Time.deltaTime;
-        var v = alvo.transform.position - transform.position; v.y = 0;
-        if (v.magnitude <= 1.25f) { alvo.Curar(cura); Destroy(gameObject); }
-    }
-}
-
-public class CirculoFocoIgneo : MonoBehaviour
-{
-    Jogo jogo; Jogador dono; float dano, raio = 2.6f, fim; bool explodiu;
-    public void Criar(Jogo j, Jogador d, float danoFogo, float raioExplosao = 2.6f, float duracao = 10f)
-    { jogo = j; dono = d; dano = danoFogo; raio = raioExplosao; fim = Time.time + duracao; }
-
-    void Update()
-    {
-        if (explodiu || !jogo || !jogo.Ativo) return;
-        if (Time.time >= fim) { Destroy(gameObject); return; }
-        foreach (var ini in jogo.inimigos.ToArray())
-        {
-            if (!ini) continue;
-            var v = ini.transform.position - transform.position; v.y = 0;
-            if (v.magnitude <= raio) { Explodir(); return; }
-        }
-    }
-
-    void Explodir()
-    {
-        explodiu = true;
-        OndaChao.Criar(transform.position, raio, new Color(1f, .35f, .05f, .7f), .35f);
-        foreach (var ini in jogo.inimigos.ToArray())
-        {
-            if (!ini) continue;
-            var v = ini.transform.position - transform.position; v.y = 0;
-            if (v.magnitude <= raio) ini.Ferir(dano, dono != null && dono.RaizesAtivas, false, TipoDano.Fogo);
-        }
-        Destroy(gameObject);
-    }
-}
-
-public class ProjetilMagicoEspecial : MonoBehaviour
-{
-    Jogo jogo; Jogador dono; Vector3 dir; float resta, distanciaPercorrida, dano, vel, raioAcerto, chanceParalisa;
-    bool atravessa; TipoDano tipo;
-    readonly HashSet<int> idsAtingidos = new HashSet<int>();
-
-    public void Criar(Jogo j, Jogador d, Vector3 direcao, float alcance, float danoTotal, float velocidade, bool perfura, float raio = .9f, float paralisa = 0f, TipoDano tipoDano = TipoDano.Normal)
-    {
-        jogo = j; dono = d;
-        dir = new Vector3(direcao.x, 0f, direcao.z);
-        if (dir.sqrMagnitude < 0.0001f) dir = d != null ? new Vector3(d.transform.forward.x, 0f, d.transform.forward.z) : Vector3.forward;
-        dir.Normalize();
-
-        resta = Mathf.Max(8f, alcance);
-        dano = danoTotal;
-        vel = velocidade * 1.2f;
-        atravessa = perfura;
-        raioAcerto = Mathf.Max(raio, Projetil.RaioAcerto);
-        chanceParalisa = paralisa;
-        tipo = tipoDano;
+        jogo = j; raio = r; dano = d; chanceSang = chanceSangramento;
         var col = GetComponent<Collider>(); if (col) Destroy(col);
     }
 
-    void ExplodirArea(Vector3 centro, float raioExplosao, Inimigo alvoPrincipal)
-    {
-        OndaChao.Criar(centro, raioExplosao, new Color(1f, .4f, .05f, .6f), .3f);
-        var lista = jogo.inimigos.ToArray();
-        for (int idx = 0; idx < lista.Length; idx++)
-        {
-            var ini = lista[idx];
-            if (ini == null || ini.vida <= 0f) continue;
-
-            float d = Vector3.Distance(
-                new Vector3(ini.transform.position.x, 0f, ini.transform.position.z),
-                new Vector3(centro.x, 0f, centro.z)
-            );
-            if (d <= raioExplosao)
-            {
-                bool critForcado = tipo == TipoDano.Fogo && dono.RaizesAtivas;
-                float mult = (ini == alvoPrincipal) ? 1f : 0.7f;
-                ini.Ferir(dano * mult, true || critForcado, atravessa, tipo);
-            }
-        }
-    }
-
     void Update()
     {
-        if (dono == null || jogo == null) { Destroy(gameObject); return; }
-
-        Vector3 posAnterior = transform.position;
-        float passo = vel * Time.deltaTime;
-        Vector3 posNova = posAnterior + dir * passo;
-        transform.position = posNova;
-        resta -= passo;
-        distanciaPercorrida += passo;
-
-        var lista = jogo.inimigos.ToArray();
-        for (int idx = 0; idx < lista.Length; idx++)
+        if (usada || !jogo || !jogo.Ativo) return;
+        foreach (var ini in jogo.inimigos.ToArray())
         {
-            var i = lista[idx];
-            if (i == null || i.vida <= 0f) continue;
-
-            int id = i.GetInstanceID();
-            if (idsAtingidos.Contains(id)) continue;
-
-            float raioEfetivo = i.chefe ? Mathf.Max(raioAcerto, Projetil.RaioAcertoChefe) : raioAcerto;
-            float distSeg = Projetil.DistPontoSegmentoXZ(i.transform.position, posAnterior, posNova);
-            float distAtual = Vector3.Distance(
-                new Vector3(i.transform.position.x, 0f, i.transform.position.z),
-                new Vector3(posNova.x, 0f, posNova.z)
-            );
-
-            if (distSeg > raioEfetivo && distAtual > raioEfetivo * 0.85f) continue;
-
-            idsAtingidos.Add(id);
-
-            if (tipo == TipoDano.Fogo && !atravessa)
+            if (!ini || ini.vida <= 0f) continue;
+            var diff = ini.transform.position - transform.position; diff.y = 0f;
+            if (diff.magnitude <= raio)
             {
-                ExplodirArea(posNova, Mathf.Max(2.8f, raioAcerto), i);
+                usada = true;
+                OndaChao.Criar(transform.position, raio, new Color(0.85f, 0.2f, 0.15f, 0.5f), 0.25f);
+                foreach (var alvo in jogo.inimigos.ToArray())
+                {
+                    if (!alvo || alvo.vida <= 0f) continue;
+                    var d2 = alvo.transform.position - transform.position; d2.y = 0f;
+                    if (d2.magnitude <= raio)
+                    {
+                        alvo.Ferir(dano, false, true, TipoDano.Normal);
+                        if (UnityEngine.Random.value < chanceSang)
+                            alvo.AplicarSangramento(4f, 3f);
+                    }
+                }
                 Destroy(gameObject);
                 return;
             }
-
-            bool critForcado = tipo == TipoDano.Fogo && dono.RaizesAtivas;
-            i.Ferir(dano, true || critForcado, atravessa, tipo);
-
-            if (chanceParalisa > 0f)
-            {
-                float chanceFinal = i.NoLago ? Mathf.Min(.98f, chanceParalisa + .3f) : chanceParalisa;
-                if (UnityEngine.Random.value < chanceFinal) i.Paralisar(1.8f);
-            }
-
-            if (!atravessa) { Destroy(gameObject); return; }
         }
+    }
+}
 
-        if (resta <= 0f || (distanciaPercorrida > 1.4f && !jogo.Livre(posNova)))
+public class ArameFarpadoCacador : MonoBehaviour
+{
+    Jogo jogo;
+    float raio = 2.0f;
+    int nivel = 1;
+    bool usada;
+
+    public void Criar(Jogo j, float r = 2.0f, int nv = 1)
+    {
+        jogo = j; raio = r; nivel = Mathf.Max(1, nv);
+        var col = GetComponent<Collider>(); if (col) Destroy(col);
+    }
+
+    void Update()
+    {
+        if (usada || !jogo || !jogo.Ativo) return;
+        foreach (var ini in jogo.inimigos.ToArray())
         {
-            if (tipo == TipoDano.Fogo && !atravessa)
-                ExplodirArea(posNova, Mathf.Max(2.6f, raioAcerto * 0.85f), null);
+            if (!ini || ini.vida <= 0f) continue;
+            var diff = ini.transform.position - transform.position; diff.y = 0f;
+            if (diff.magnitude <= raio)
+            {
+                usada = true;
+                OndaChao.Criar(transform.position, raio, new Color(0.75f, 0.75f, 0.8f, 0.55f), 0.25f);
+                foreach (var alvo in jogo.inimigos.ToArray())
+                {
+                    if (!alvo || alvo.vida <= 0f) continue;
+                    var d2 = alvo.transform.position - transform.position; d2.y = 0f;
+                    if (d2.magnitude <= raio)
+                    {
+                        float danoPerf = UnityEngine.Random.Range(8f + (nivel - 1) * 3f, 12f + (nivel - 1) * 4f);
+                        alvo.Ferir(danoPerf, false, true, TipoDano.Normal);
+                        alvo.Paralisar(2.0f + (nivel - 1) * 0.5f);
+                        if (UnityEngine.Random.value < Mathf.Min(1f, 0.60f + (nivel - 1) * 0.15f))
+                            alvo.AplicarSangramento(4.5f, 3.5f);
+                    }
+                }
+                Destroy(gameObject);
+                return;
+            }
+        }
+    }
+}
+
+public class PombaDaVida : MonoBehaviour
+{
+    Jogador dono;
+    float fim, angulo;
+    int nivel = 1;
+
+    public void Criar(Jogador d, float duracao = 10f, int nv = 1)
+    {
+        dono = d; fim = Time.time + duracao; nivel = Mathf.Max(1, nv);
+        var col = GetComponent<Collider>(); if (col) Destroy(col);
+    }
+
+    public void DisparaCura()
+    {
+        if (!dono) return;
+        float maxPct = 0.10f + (nivel - 1) * 0.03f;
+        float pct = UnityEngine.Random.Range(0.01f, maxPct);
+        var proj = Jogo.Forma(PrimitiveType.Sphere, transform.position, Vector3.one * 0.35f, new Color(0.45f, 1f, 0.55f), null);
+        proj.AddComponent<ProjetilVidaPomba>().Criar(dono, dono.vidaMax * pct);
+    }
+
+    void Update()
+    {
+        if (!dono || Time.time >= fim)
+        {
+            if (dono && dono.pombaAtiva == this) dono.pombaAtiva = null;
+            Destroy(gameObject);
+            return;
+        }
+        angulo += 2.6f * Time.deltaTime;
+        transform.position = dono.transform.position + new Vector3(Mathf.Cos(angulo) * 1.8f, 1.9f, Mathf.Sin(angulo) * 1.8f);
+    }
+}
+
+public class ProjetilVidaPomba : MonoBehaviour
+{
+    Jogador alvo; float cura;
+    public void Criar(Jogador a, float valorCura) { alvo = a; cura = valorCura; var col = GetComponent<Collider>(); if (col) Destroy(col); }
+    void Update()
+    {
+        if (!alvo) { Destroy(gameObject); return; }
+        Vector3 dir = alvo.transform.position - transform.position;
+        if (dir.magnitude <= 0.7f)
+        {
+            alvo.Curar(cura);
+            OndaChao.Criar(alvo.transform.position, 1.1f, new Color(0.4f, 1f, 0.5f, 0.35f), 0.2f, alvo.transform);
+            Destroy(gameObject);
+            return;
+        }
+        transform.position += dir.normalized * 12f * Time.deltaTime;
+    }
+}
+
+public class LoboEspiritual : MonoBehaviour
+{
+    Jogo jogo; Jogador dono; public float vida = 30f; float proximoAtaque, vel = 6.8f; int nivel = 1;
+    public void Criar(Jogo j, Jogador d, float vidaInicial = 30f, int nv = 1)
+    { jogo = j; dono = d; vida = vidaInicial; nivel = Mathf.Max(1, nv); var col = GetComponent<Collider>(); if (col) Destroy(col); }
+    public void Ferir(float d)
+    {
+        vida -= d;
+        (GetComponent<FlashDano>() ?? gameObject.AddComponent<FlashDano>()).Piscar(Color.white, 0.08f);
+        if (vida <= 0f) Destroy(gameObject);
+    }
+    void Update()
+    {
+        if (!jogo || !jogo.Ativo || !dono || vida <= 0f) return;
+        Inimigo alvo = null; float melhorDist = 14f;
+        foreach (var ini in jogo.inimigos)
+        {
+            if (!ini || ini.vida <= 0f) continue;
+            float dist = Vector3.Distance(transform.position, ini.transform.position);
+            if (dist < melhorDist) { melhorDist = dist; alvo = ini; }
+        }
+        if (!alvo) return;
+        Vector3 diff = alvo.transform.position - transform.position; diff.y = 0f;
+        if (diff.magnitude > 1.5f) { transform.forward = diff.normalized; transform.position += diff.normalized * vel * Time.deltaTime; }
+        else if (Time.time >= proximoAtaque)
+        {
+            proximoAtaque = Time.time + 0.9f;
+            float bonusSabC = RegrasAtributos.CalcularBonusEscalaArma(dono, 4, 'C');
+            float dano = UnityEngine.Random.Range(5f + (nivel - 1) * 3f, 10f + (nivel - 1) * 4f) + bonusSabC;
+            alvo.alvoLobo = this;
+            alvo.Ferir(dano, false, true, TipoDano.Normal);
+        }
+    }
+}
+
+public class PocaVenenosaCrepusculo : MonoBehaviour
+{
+    Jogo jogo; float fim, proximoTick, raio = 2.6f;
+    public void Criar(Jogo j, float duracao = 2f) { jogo = j; fim = Time.time + duracao; var col = GetComponent<Collider>(); if (col) Destroy(col); }
+    void Update()
+    {
+        if (!jogo || !jogo.Ativo || Time.time >= fim) { Destroy(gameObject); return; }
+        if (Time.time < proximoTick) return;
+        proximoTick = Time.time + 0.4f;
+        foreach (var ini in jogo.inimigos.ToArray())
+        {
+            if (!ini || ini.vida <= 0f) continue;
+            if (Vector3.Distance(ini.transform.position, transform.position) <= raio)
+            { ini.Ferir(8f, false, false, TipoDano.Necrotico); ini.AplicarVeneno(6f, 2.5f); }
+        }
+    }
+}
+
+public class AreaAmplificadoraEletricoGelo : MonoBehaviour
+{
+    public static readonly List<AreaAmplificadoraEletricoGelo> Ativas = new List<AreaAmplificadoraEletricoGelo>();
+    public float raio = 4.2f; float fim;
+    public void Criar(float duracao = 4f, float r = 4.2f) { raio = r; fim = Time.time + duracao; Ativas.Add(this); var col = GetComponent<Collider>(); if (col) Destroy(col); }
+    void OnDestroy() => Ativas.Remove(this);
+    void Update() { if (Time.time >= fim) Destroy(gameObject); }
+    public static bool EstaEmArea(Vector3 pos)
+    {
+        for (int i = Ativas.Count - 1; i >= 0; i--)
+        {
+            if (!Ativas[i]) { Ativas.RemoveAt(i); continue; }
+            if (Vector3.Distance(Ativas[i].transform.position, pos) <= Ativas[i].raio) return true;
+        }
+        return false;
+    }
+}
+
+public class GatoNekonomicoin : MonoBehaviour
+{
+    Jogo jogo; Jogador dono; public float vida = 10f; float proximoAtaque, vel = 7.8f; bool sangra40;
+    public void Criar(Jogo j, Jogador d, bool sangramentoS) { jogo = j; dono = d; vida = 10f; sangra40 = sangramentoS; var col = GetComponent<Collider>(); if (col) Destroy(col); }
+    public void Ferir(float d)
+    {
+        vida -= d;
+        (GetComponent<FlashDano>() ?? gameObject.AddComponent<FlashDano>()).Piscar(Color.white, 0.08f);
+        if (vida <= 0f)
+        {
+            if (dono && Nota.Nivel(dono.pontos[4]) >= 5) dono.Curar(UnityEngine.Random.Range(1f, 31f));
             Destroy(gameObject);
         }
     }
-}
-
-public class ProjetilEspinhoVenenoso : MonoBehaviour
-{
-    Jogo jogo; Jogador alvo; Vector3 dir; float resta, distanciaPercorrida, danoInicial, danoVeneno, vel = 15.5f;
-    public void Criar(Jogo j, Jogador a, Vector3 direcao, float alcance, float dInicial, float dVeneno)
-    {
-        jogo = j; alvo = a;
-        dir = new Vector3(direcao.x, 0f, direcao.z).normalized;
-        if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
-        resta = Mathf.Max(1f, alcance); danoInicial = dInicial; danoVeneno = dVeneno;
-        var col = GetComponent<Collider>(); if (col) Destroy(col);
-    }
-
     void Update()
     {
-        if (!alvo || !jogo || !jogo.Ativo) { Destroy(gameObject); return; }
-        Vector3 posAnterior = transform.position;
-        float passo = vel * Time.deltaTime;
-        Vector3 posNova = posAnterior + dir * passo;
-        transform.position = posNova;
-        resta -= passo; distanciaPercorrida += passo;
-
-        if (Projetil.DistPontoSegmentoXZ(alvo.transform.position, posAnterior, posNova) <= 1.2f)
+        if (!jogo || !jogo.Ativo || !dono || vida <= 0f) return;
+        Inimigo alvo = null; float melhor = 14f;
+        foreach (var ini in jogo.inimigos)
         {
-            alvo.Ferir(danoInicial, false);
-            if (UnityEngine.Random.value <= 0.5f)
-                alvo.AplicarVeneno(danoVeneno, 3f);
-            Destroy(gameObject); return;
-        }
-        if (resta <= 0f || (distanciaPercorrida > 0.9f && !jogo.Livre(posNova))) Destroy(gameObject);
-    }
-}
-
-public class BolaVentoQuicante : MonoBehaviour
-{
-    Jogo jogo; Jogador dono; Vector3 dir; float resta, distanciaPercorrida, dano;
-    readonly HashSet<int> idsAtingidos = new HashSet<int>();
-
-    public void Criar(Jogo j, Jogador d, Vector3 direcao, float alcance, float danoTotal)
-    {
-        jogo = j; dono = d;
-        dir = new Vector3(direcao.x, 0f, direcao.z).normalized;
-        if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
-        resta = Mathf.Max(1f, alcance); dano = danoTotal;
-        var col = GetComponent<Collider>(); if (col) Destroy(col);
-    }
-
-    void Update()
-    {
-        if (!dono || !jogo || !jogo.Ativo) { Destroy(gameObject); return; }
-        Vector3 posAnterior = transform.position;
-        float passo = 21f * Time.deltaTime;
-        distanciaPercorrida += passo;
-        Vector3 prox = posAnterior + dir * passo;
-        if (distanciaPercorrida > 0.9f && !jogo.Livre(prox))
-        {
-            dir = Vector3.Reflect(dir, new Vector3(UnityEngine.Random.Range(-1f, 1f), 0, UnityEngine.Random.Range(-1f, 1f)).normalized);
-            dir.y = 0f; dir.Normalize(); idsAtingidos.Clear();
-            prox = posAnterior + dir * passo;
-        }
-        transform.position = prox; resta -= passo;
-        foreach (var i in jogo.inimigos.ToArray())
-        {
-            if (!i || i.vida <= 0f || !idsAtingidos.Add(i.GetInstanceID())) continue;
-            float raio = i.chefe ? Projetil.RaioAcertoChefe : Projetil.RaioAcerto;
-            if (Projetil.DistPontoSegmentoXZ(i.transform.position, posAnterior, prox) <= raio)
-                i.Ferir(dano * dono.MultVentoCaos, false, false, TipoDano.Normal);
-        }
-        if (resta <= 0f) Destroy(gameObject);
-    }
-}
-
-public class LancaDeificaRetorno : MonoBehaviour
-{
-    Jogo jogo; Jogador dono; Vector3 dir; float dano, alcanceMax, percorrido; bool voltando;
-    readonly HashSet<int> idsAtingidos = new HashSet<int>();
-
-    public void Criar(Jogo j, Jogador d, Vector3 direcao, float alcance, float danoTotal)
-    {
-        jogo = j; dono = d;
-        dir = new Vector3(direcao.x, 0f, direcao.z).normalized;
-        if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
-        alcanceMax = Mathf.Max(1f, alcance); dano = danoTotal;
-        var col = GetComponent<Collider>(); if (col) Destroy(col);
-    }
-
-    void Update()
-    {
-        if (!dono || !jogo || !jogo.Ativo) { Destroy(gameObject); return; }
-        Vector3 posAnterior = transform.position;
-        float vel = 28f;
-        Vector3 posNova;
-        if (!voltando)
-        {
-            Vector3 p = dir * vel * Time.deltaTime;
-            posNova = posAnterior + p; transform.position = posNova; percorrido += p.magnitude;
-            if (percorrido >= alcanceMax) { voltando = true; idsAtingidos.Clear(); }
-        }
-        else
-        {
-            Vector3 toPlayer = dono.transform.position - posAnterior; toPlayer.y = 0;
-            if (toPlayer.magnitude < 1.15f) { Destroy(gameObject); return; }
-            posNova = posAnterior + toPlayer.normalized * vel * Time.deltaTime;
-            transform.position = posNova;
-        }
-        foreach (var i in jogo.inimigos.ToArray())
-        {
-            if (!i || i.vida <= 0f || !idsAtingidos.Add(i.GetInstanceID())) continue;
-            float raio = i.chefe ? Projetil.RaioAcertoChefe : Projetil.RaioAcerto;
-            if (Projetil.DistPontoSegmentoXZ(i.transform.position, posAnterior, posNova) <= raio)
-                i.Ferir(dano, true, true, TipoDano.Deifico);
-        }
-    }
-}
-
-public class EspiritoBenevolente : MonoBehaviour
-{
-    Jogo jogo; Jogador dono; float fim, dano, proximoAtaque;
-    public void Criar(Jogo j, Jogador d, float duracao, float danoBase) { jogo = j; dono = d; fim = Time.time + duracao; dano = danoBase; Destroy(GetComponent<Collider>()); }
-
-    void Update()
-    {
-        if (!dono || !jogo || !jogo.Ativo || Time.time >= fim) { Destroy(gameObject); return; }
-        Inimigo alvo = null; float melhor = 10f;
-        foreach (var i in jogo.inimigos)
-        {
-            if (!i) continue;
-            float d = Vector3.Distance(transform.position, i.transform.position);
-            if (d < melhor) { melhor = d; alvo = i; }
+            if (!ini || ini.vida <= 0f) continue;
+            float dist = Vector3.Distance(transform.position, ini.transform.position);
+            if (dist < melhor) { melhor = dist; alvo = ini; }
         }
         if (!alvo) return;
-        Vector3 dir = alvo.transform.position - transform.position; dir.y = 0;
-        if (dir.magnitude > 1.5f) transform.position += dir.normalized * 8.5f * Time.deltaTime;
-        else if (Time.time >= proximoAtaque) { proximoAtaque = Time.time + .65f; alvo.Ferir(dano, false, false, TipoDano.Deifico); }
-    }
-}
-
-public class FlashDano : MonoBehaviour
-{
-    readonly List<Renderer> renderers = new List<Renderer>();
-    readonly List<Color> coresOriginais = new List<Color>();
-    readonly List<string> propsCor = new List<string>();
-    float fim;
-
-    void Awake()
-    {
-        foreach (var r in GetComponentsInChildren<Renderer>(true))
+        Vector3 diff = alvo.transform.position - transform.position; diff.y = 0f;
+        if (diff.magnitude > 1.4f) { transform.forward = diff.normalized; transform.position += diff.normalized * vel * Time.deltaTime; }
+        else if (Time.time >= proximoAtaque)
         {
-            if (!r || !r.sharedMaterial) continue;
-            string prop = r.sharedMaterial.HasProperty("_BaseColor") ? "_BaseColor"
-                        : r.sharedMaterial.HasProperty("_Color") ? "_Color" : null;
-            if (prop == null) continue;
-            renderers.Add(r); propsCor.Add(prop); coresOriginais.Add(r.sharedMaterial.GetColor(prop));
+            proximoAtaque = Time.time + 0.75f;
+            float bonusSabB = RegrasAtributos.CalcularBonusEscalaArma(dono, 4, 'B');
+            float danoGato = 18f + 7f + bonusSabB;
+            alvo.alvoGato = this;
+            if (sangra40 && UnityEngine.Random.value < 0.40f) alvo.AplicarSangramento(4f, 3f);
+            float vidaAntes = alvo.vida;
+            alvo.Ferir(danoGato, false, false, TipoDano.Normal);
+            if (vidaAntes > 0f && (!alvo || alvo.vida <= 0f)) jogo.Ganhar(1);
         }
     }
+}
 
-    public void Piscar(Color cor, float duracao = .1f)
+public class ProjetilTiroFulmegante : MonoBehaviour
+{
+    Jogo jogo; Jogador dono; Vector3 dir; float dano, vel = 38f, resta = 22f, chanceSang, durSang; bool faminto, critico;
+    public void Criar(Jogo j, Jogador d, Vector3 direcao, float danoTotal, bool ehCritico, float chanceSangramento, float duracaoSangramento, bool ehFaminto)
     {
-        for (int i = 0; i < renderers.Count; i++) if (renderers[i]) renderers[i].material.SetColor(propsCor[i], cor);
-        fim = Time.time + duracao;
+        jogo = j; dono = d; dir = new Vector3(direcao.x, 0f, direcao.z).normalized;
+        if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
+        dano = danoTotal; critico = ehCritico; chanceSang = chanceSangramento; durSang = duracaoSangramento; faminto = ehFaminto;
+        var col = GetComponent<Collider>(); if (col) Destroy(col);
     }
-
     void Update()
     {
-        if (fim <= 0f || Time.time < fim) return;
-        for (int i = 0; i < renderers.Count; i++) if (renderers[i]) renderers[i].material.SetColor(propsCor[i], coresOriginais[i]);
-        fim = 0f;
+        if (!jogo || !dono || !jogo.Ativo) { Destroy(gameObject); return; }
+        Vector3 ant = transform.position; float passo = vel * Time.deltaTime; Vector3 nova = ant + dir * passo;
+        transform.position = nova; resta -= passo;
+        foreach (var ini in jogo.inimigos.ToArray())
+        {
+            if (!ini || ini.vida <= 0f) continue;
+            float raio = ini.chefe ? Projetil.RaioAcertoChefe : Projetil.RaioAcerto;
+            if (Projetil.DistPontoSegmentoXZ(ini.transform.position, ant, nova) <= raio)
+            {
+                float vidaAntes = ini.vida;
+                ini.Ferir(dano, critico, true, TipoDano.Normal);
+                if (critico && UnityEngine.Random.value < chanceSang) ini.AplicarSangramento(4f + dono.pontos[1] * 0.25f, durSang);
+                if (faminto && vidaAntes > 0f && (!ini || ini.vida <= 0f)) dono.Curar(dano);
+                Destroy(gameObject); return;
+            }
+        }
+        if (resta <= 0f || !jogo.Livre(nova)) Destroy(gameObject);
     }
 }
 
-public class NumeroDano : MonoBehaviour
+public class BalaRicochetePistoleiro : MonoBehaviour
 {
-    string texto; Color cor; float fim, velY = 2.2f;
-    public static void Criar(Vector3 pos, float valor, bool critico = false, bool perfurante = false)
+    Jogo jogo; Jogador dono; Vector3 dir; float vel = 24f, dano, fim, distPercorrida;
+    readonly HashSet<int> atingidos = new HashSet<int>();
+    public void Criar(Jogo j, Jogador d, Vector3 direcao, float danoTotal, float duracao)
     {
-        var g = new GameObject("NumeroDano");
-        g.transform.position = pos + Vector3.up * 2.2f + new Vector3(UnityEngine.Random.Range(-.4f, .4f), 0, 0);
-        var nd = g.AddComponent<NumeroDano>();
-        nd.texto = critico ? $"{Mathf.CeilToInt(valor)}!" : (perfurante ? $"{Mathf.CeilToInt(valor)}*" : Mathf.CeilToInt(valor).ToString());
-        nd.cor = critico ? Color.yellow : (perfurante ? new Color(.6f, .95f, 1f) : Color.white);
-        nd.fim = Time.time + .65f;
+        jogo = j; dono = d; dir = new Vector3(direcao.x, 0f, direcao.z).normalized;
+        if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
+        dano = danoTotal; fim = Time.time + duracao;
+        var col = GetComponent<Collider>(); if (col) Destroy(col);
     }
-
-    void Update() { transform.position += Vector3.up * velY * Time.deltaTime; if (Time.time >= fim) Destroy(gameObject); }
-
-    void OnGUI()
+    void Update()
     {
-        if (!Camera.main) return;
-        Vector3 s = Camera.main.WorldToScreenPoint(transform.position);
-        if (s.z < 0) return;
-        var style = new GUIStyle(GUI.skin.label) { fontSize = texto.EndsWith("!") ? 20 : 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-        style.normal.textColor = cor;
-        GUI.Label(new Rect(s.x - 30, Screen.height - s.y - 15, 60, 30), texto, style);
+        if (!jogo || !dono || !jogo.Ativo || Time.time >= fim) { Destroy(gameObject); return; }
+        Vector3 ant = transform.position; float passo = vel * Time.deltaTime; distPercorrida += passo; Vector3 prox = ant + dir * passo;
+        if (distPercorrida > 0.7f && !jogo.Livre(prox))
+        {
+            if (!jogo.Livre(new Vector3(prox.x, ant.y, ant.z))) dir.x = -dir.x; else dir.z = -dir.z;
+            atingidos.Clear(); prox = ant + dir * passo;
+        }
+        transform.position = prox;
+        foreach (var ini in jogo.inimigos.ToArray())
+        {
+            if (!ini || ini.vida <= 0f || atingidos.Contains(ini.GetInstanceID())) continue;
+            float raio = ini.chefe ? Projetil.RaioAcertoChefe : Projetil.RaioAcerto;
+            if (Projetil.DistPontoSegmentoXZ(ini.transform.position, ant, prox) <= raio)
+            { atingidos.Add(ini.GetInstanceID()); ini.Ferir(dano, false, true, TipoDano.Normal); }
+        }
     }
 }
 
-public class OndaChao : MonoBehaviour
+public class ProjetilExplosivoPistoleiro : MonoBehaviour
 {
-    float fim;
-    public static GameObject Criar(Vector3 pos, float raio, Color cor, float duracao = .25f, Transform seguir = null)
+    Jogo jogo; Jogador dono; Vector3 dir; float vel = 20f, resta = 16f, dano, raioExp, durArea; bool atraiAbstrato;
+    public void Criar(Jogo j, Jogador d, Vector3 direcao, float danoTotal, float raioExplosao, float duracaoArea, bool atrai)
+    { jogo = j; dono = d; dir = new Vector3(direcao.x, 0f, direcao.z).normalized; dano = danoTotal; raioExp = raioExplosao; durArea = duracaoArea; atraiAbstrato = atrai; var col = GetComponent<Collider>(); if (col) Destroy(col); }
+    void Explodir(Vector3 centro)
     {
-        var g = Jogo.Forma(PrimitiveType.Cylinder, new Vector3(pos.x, .05f, pos.z), new Vector3(raio * 2f, .02f, raio * 2f), cor, null);
-        Destroy(g.GetComponent<Collider>());
-        if (seguir) g.transform.SetParent(seguir, true);
-        g.AddComponent<OndaChao>().fim = Time.time + duracao;
-        return g;
+        var onda = OndaChao.Criar(centro, raioExp, new Color(1f, 0.35f, 0.05f, 0.6f), Mathf.Max(0.35f, durArea));
+        if (atraiAbstrato) onda.AddComponent<ZonaAtracaoAbstrato>().Criar(jogo, centro, raioExp, durArea);
+        foreach (var ini in jogo.inimigos.ToArray())
+        {
+            if (!ini || ini.vida <= 0f) continue;
+            if (Vector3.Distance(ini.transform.position, centro) <= raioExp)
+            { ini.Ferir(dano, false, false, TipoDano.Fogo); if (UnityEngine.Random.value < 0.30f) ini.AplicarStagger(1.2f); }
+        }
+        Destroy(gameObject);
     }
-    void Update() { if (Time.time >= fim) Destroy(gameObject); }
+    void Update()
+    {
+        if (!jogo || !dono || !jogo.Ativo) { Destroy(gameObject); return; }
+        Vector3 ant = transform.position; float passo = vel * Time.deltaTime; Vector3 nova = ant + dir * passo;
+        transform.position = nova; resta -= passo;
+        foreach (var ini in jogo.inimigos.ToArray())
+        {
+            if (!ini || ini.vida <= 0f) continue;
+            float raio = ini.chefe ? Projetil.RaioAcertoChefe : Projetil.RaioAcerto;
+            if (Projetil.DistPontoSegmentoXZ(ini.transform.position, ant, nova) <= raio) { Explodir(nova); return; }
+        }
+        if (resta <= 0f || !jogo.Livre(nova)) Explodir(nova);
+    }
+}
+
+public class ZonaAtracaoAbstrato : MonoBehaviour
+{
+    Jogo jogo; Vector3 centro; float raio, fim;
+    public void Criar(Jogo j, Vector3 pos, float r, float dur) { jogo = j; centro = pos; raio = r; fim = Time.time + dur; }
+    void Update()
+    {
+        if (!jogo || !jogo.Ativo || Time.time >= fim) { Destroy(gameObject); return; }
+        foreach (var ini in jogo.inimigos.ToArray())
+        {
+            if (!ini || ini.vida <= 0f) continue;
+            Vector3 dir = centro - ini.transform.position; dir.y = 0f;
+            if (dir.magnitude <= raio * 1.6f && dir.magnitude > 0.25f) ini.transform.position += dir.normalized * 6.5f * Time.deltaTime;
+        }
+    }
 }
