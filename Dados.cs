@@ -25,17 +25,6 @@ public class Classe
     }
 
     public static readonly Classe[] Todas = {
-<<<<<<< HEAD
-        new Classe("Guerreiro",   0,   "BBCEE", "Alabarda",      "CCFFF", 12, 3.5f, .62f),
-        new Classe("Ladino",      0,   "FBFCC", "Duas adagas",   "FSFFF", 6,  2f,   .20f, false, .25f),
-        new Classe("Mago",        200,   "FCFAB", "Cajado",        "FFFAC", 9,  12f,  .50f, true),
-        new Classe("Clérigo",     100,  "BFDFB", "Clava",         "BFFFC", 11, 2.5f, .52f),
-        new Classe("Bruto",       100,  "AFBFD", "Machado",       "AFFFF", 16, 2.8f, .78f),
-        new Classe("Caçador",     200,  "FBDFC", "Besta",         "FAFFF", 14, 14f,  .75f, true),
-        new Classe("Shaman",      200,  "CDFFA", "Machado de mão","CDFFB", 10, 2.3f, .44f),
-        new Classe("Missionário", 350, "DAFBA", "Arma deífica",  "FBFFB", 9,  12f,  .44f, true, .05f, true),
-        new Classe("Pistoleiro",  350, "FAEBD", "2 revólveres",  "FAFFF", 7,  11f,  .18f, true),
-=======
         new Classe("Guerreiro",   0,  new[] { 4, 2, 4, 1, 1 }, ArmaPorNome("Espada curta")),
         new Classe("Ladino",      0,  new[] { 1, 5, 2, 1, 1 }, ArmaPorNome("Duas adagas")),
         new Classe("Mago",        0,  new[] { 1, 2, 2, 5, 2 }, ArmaPorNome("Varinha de aprendiz")),
@@ -45,7 +34,6 @@ public class Classe
         new Classe("Shaman",      20, new[] { 2, 2, 3, 2, 4 }, ArmaPorNome("Machadinha")),
         new Classe("Missionário", 20, new[] { 2, 1, 3, 2, 4 }, ArmaPorNome("Cajado do peregrino")),
         new Classe("Pistoleiro",  25, new[] { 1, 5, 2, 2, 1 }, ArmaPorNome("Revólver")),
->>>>>>> 0c7dc2d (Porcoes de cura)
     };
 }
 

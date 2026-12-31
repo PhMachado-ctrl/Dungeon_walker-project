@@ -153,6 +153,40 @@ public class Jogo : MonoBehaviour
         return g;
     }
 
+    void DesenharBarrasBosses()
+    {
+        float largura = 420f;
+        float altura = 22f;
+        float x = (Screen.width - largura) * 0.5f;
+        float y = 14f;
+        int indice = 0;
+
+        foreach (var ini in inimigos)
+        {
+            if (!ini || !ini.chefe || ini.vida <= 0f) continue;
+
+            float posY = y + indice * (altura + 10f);
+            float pct = Mathf.Clamp01(ini.vida / Mathf.Max(1f, ini.vidaMax));
+
+            // Fundo
+            GUI.color = new Color(0.12f, 0.12f, 0.12f, 0.9f);
+            GUI.DrawTexture(new Rect(x - 2f, posY - 2f, largura + 4f, altura + 4f), Texture2D.whiteTexture);
+
+            // Preenchimento vermelho/roxo
+            GUI.color = new Color(0.85f, 0.15f, 0.25f, 1f);
+            GUI.DrawTexture(new Rect(x, posY, largura * pct, altura), Texture2D.whiteTexture);
+
+            // Texto centralizado
+            GUI.color = Color.white;
+            var estilo = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            GUI.Label(new Rect(x, posY, largura, altura), $"BOSS  {Mathf.CeilToInt(ini.vida)} / {Mathf.CeilToInt(ini.vidaMax)}", estilo);
+
+            indice++;
+        }
+
+        GUI.color = Color.white;
+    }
+
     public bool Livre(Vector3 p) { int x = Mathf.RoundToInt(p.x / T), z = Mathf.RoundToInt(p.z / T); return x >= 0 && z >= 0 && x < N && z < N && chao[x, z]; }
     public bool EstaNoLago(Vector3 p) { foreach (var l in lagos) if (l && l.Contem(p)) return true; return false; }
     public bool EstaSobreBuraco(Vector3 p) { foreach (var b in buracos) { if (!b) continue; Vector3 d = p - b.transform.position; d.y = 0f; if (d.magnitude <= b.raio) return true; } return false; }
@@ -189,7 +223,10 @@ public class Jogo : MonoBehaviour
         aguardandoPortao = true;
     }
 
-    public void AbrirMenuPortao() { if (estado == Estado.Jogando) estado = Estado.Portao; }
+    public void AbrirMenuPortao() { if (estado == Estado.Jogando) estado = Estado.Portao; DesenharMinimapa();
+        DesenharBarrasBosses();
+        return;
+    }
 
     void VoltarMenuPersonagem()
     {
@@ -250,15 +287,143 @@ public class Jogo : MonoBehaviour
         }
         jogador.Teleportar(new Vector3(salas[0].x * T, 1.15f, salas[0].y * T));
 
+        // 1. Lagos (na Floresta e na Caverna)
+        if (cenario == 0 || cenario == 2)
+        {
+            for (int i = 1; i < salas.Count; i++)
+            {
+                if (Random.value < 0.35f)
+                {
+                    Vector3 pLago = new Vector3(salas[i].x * T, 0.03f, salas[i].y * T);
+                    var gLago = Forma(PrimitiveType.Cylinder, pLago, new Vector3(6.4f, 0.05f, 6.4f), new Color(0.15f, 0.45f, 0.85f, 0.75f), mundo.transform);
+                    var colL = gLago.GetComponent<Collider>(); if (colL) Destroy(colL);
+                    var lago = gLago.AddComponent<Lago>();
+                    lago.raio = 3.2f;
+                    lagos.Add(lago);
+                }
+            }
+        }
+
+        // 2. Armadilhas no chão e Buracos (em todas as salas a partir da 1)
         for (int i = 1; i < salas.Count; i++)
+        {
+            // Armadilha de espinhos
+            if (Random.value < 0.55f)
+            {
+                Vector3 pArm = SortearPosicaoLivreNaSala(salas[i], 3.0f, 2.5f, 0.08f, 15);
+                var gArm = Forma(PrimitiveType.Cylinder, pArm, new Vector3(1.6f, 0.1f, 1.6f), new Color(0.75f, 0.15f, 0.15f), mundo.transform);
+                gArm.AddComponent<ArmadilhaChao>().Criar(this, jogador);
+                posicoesArmadilhas.Add(pArm);
+            }
+
+            // Buraco no chão
+            if (Random.value < 0.40f)
+            {
+                Vector3 pBur = SortearPosicaoLivreNaSala(salas[i], 3.0f, 3.0f, 0.04f, 15);
+                var gBur = Forma(PrimitiveType.Cylinder, pBur, new Vector3(3.2f, 0.06f, 3.2f), new Color(0.05f, 0.05f, 0.05f), mundo.transform);
+                var bur = gBur.AddComponent<BuracoChao>();
+                bur.Criar(this, jogador, 1.6f);
+                buracos.Add(bur);
+                posicoesArmadilhas.Add(pBur);
+            }
+        }
+
+        // 3. Inimigos variados (incluindo Slimes, Lobos, Ouriços, Plantas, Fantasmas, Morcegos e Cripta)
+        for (int i = 1; i < salas.Count; i++)
+        {
             for (int k = 0; k < 2 + camada / 2; k++)
             {
-                var p = new Vector3(salas[i].x * T + Random.Range(-3f, 3f), 1.15f, salas[i].y * T + Random.Range(-3f, 3f));
+                var p = SortearPosicaoLivreNaSala(salas[i], 3.0f, 2.0f, 1.15f, 12);
+                float roll = Random.value;
+
+                if (cenario == 0) // Floresta
+                {
+                    if (roll < 0.22f)
+                    {
+                        SpawnarSlimeDividido(new Vector3(p.x, 0.7f, p.z), 3);
+                        continue;
+                    }
+                    else if (roll < 0.40f)
+                    {
+                        var g = Forma(PrimitiveType.Cube, new Vector3(p.x, 0.7f, p.z), new Vector3(0.7f, 0.6f, 1.3f), new Color(0.45f, 0.45f, 0.5f), mundo.transform);
+                        var ini = g.AddComponent<Inimigo>();
+                        ini.Criar(this, jogador, 22 + camada * 10, 7 + camada * 2, false, false, TipoInimigo.Lobo);
+                        inimigos.Add(ini);
+                        continue;
+                    }
+                    else if (roll < 0.55f)
+                    {
+                        var g = Forma(PrimitiveType.Cylinder, new Vector3(p.x, 0.9f, p.z), new Vector3(0.9f, 0.9f, 0.9f), new Color(0.15f, 0.65f, 0.2f), mundo.transform);
+                        var ini = g.AddComponent<Inimigo>();
+                        ini.Criar(this, jogador, 20 + camada * 9, 6 + camada * 2, false, false, TipoInimigo.PlantaEspinhos);
+                        inimigos.Add(ini);
+                        continue;
+                    }
+                    else if (roll < 0.68f)
+                    {
+                        var g = Forma(PrimitiveType.Sphere, new Vector3(p.x, 0.6f, p.z), new Vector3(0.9f, 0.6f, 0.9f), new Color(0.55f, 0.35f, 0.15f), mundo.transform);
+                        var ini = g.AddComponent<Inimigo>();
+                        ini.Criar(this, jogador, 24 + camada * 10, 6 + camada * 2, false, false, TipoInimigo.Ourico);
+                        inimigos.Add(ini);
+                        continue;
+                    }
+                }
+                else if (cenario == 1) // Cripta (mortos-vivos)
+                {
+                    if (roll < 0.25f)
+                    {
+                        var g = Forma(PrimitiveType.Capsule, p, new Vector3(0.9f, 1.0f, 0.9f), new Color(0.75f, 0.85f, 1f, 0.6f), mundo.transform);
+                        var ini = g.AddComponent<Inimigo>();
+                        ini.Criar(this, jogador, 20 + camada * 9, 6 + camada * 2, true, false, TipoInimigo.Fantasma);
+                        ini.ignoraParedes = true;
+                        inimigos.Add(ini);
+                        continue;
+                    }
+                    else if (roll < 0.45f)
+                    {
+                        var g = Forma(PrimitiveType.Capsule, p, new Vector3(0.95f, 1.05f, 0.95f), new Color(0.45f, 0.1f, 0.55f), mundo.transform);
+                        var ini = g.AddComponent<Inimigo>();
+                        ini.Criar(this, jogador, 28 + camada * 12, 8 + camada * 2, true, false, TipoInimigo.Comum);
+                        ini.ehMortoVivoCripta = true;
+                        inimigos.Add(ini);
+                        continue;
+                    }
+                    else if (roll < 0.60f)
+                    {
+                        var g = Forma(PrimitiveType.Capsule, p, new Vector3(0.9f, 1.0f, 0.9f), new Color(0.55f, 0.05f, 0.1f), mundo.transform);
+                        var ini = g.AddComponent<Inimigo>();
+                        ini.Criar(this, jogador, 26 + camada * 10, 7 + camada * 2, true, false, TipoInimigo.Comum);
+                        ini.vampiro = true;
+                        inimigos.Add(ini);
+                        continue;
+                    }
+                }
+                else if (cenario == 2) // Caverna
+                {
+                    if (roll < 0.30f)
+                    {
+                        var g = Forma(PrimitiveType.Cube, new Vector3(p.x, 1.6f, p.z), new Vector3(1.1f, 0.35f, 0.6f), new Color(0.25f, 0.2f, 0.3f), mundo.transform);
+                        var ini = g.AddComponent<Inimigo>();
+                        ini.Criar(this, jogador, 16 + camada * 8, 5 + camada * 2, false, false, TipoInimigo.Morcego);
+                        ini.chanceDesvioProjetil = 0.35f;
+                        inimigos.Add(ini);
+                        continue;
+                    }
+                    else if (roll < 0.50f)
+                    {
+                        SpawnarSlimeDividido(new Vector3(p.x, 0.7f, p.z), 3);
+                        continue;
+                    }
+                }
+
+                // Inimigo comum ou atirador (fallback)
                 bool ehAtirador = Random.value < .35f;
-                var g = Forma(PrimitiveType.Capsule, p, ehAtirador ? new Vector3(.85f, 1f, .85f) : Vector3.one, ehAtirador ? new Color(1f, .55f, .1f) : Color.red, mundo.transform);
-                var ini = g.AddComponent<Inimigo>(); ini.Criar(this, jogador, ehAtirador ? 18 + camada * 8 : 25 + camada * 12, ehAtirador ? 5 + camada * 2 : 6 + camada * 3, cenario == 1, ehAtirador);
-                inimigos.Add(ini);
+                var gComum = Forma(PrimitiveType.Capsule, p, ehAtirador ? new Vector3(.85f, 1f, .85f) : Vector3.one, ehAtirador ? new Color(1f, .55f, .1f) : Color.red, mundo.transform);
+                var iniComum = gComum.AddComponent<Inimigo>();
+                iniComum.Criar(this, jogador, ehAtirador ? 18 + camada * 8 : 25 + camada * 12, ehAtirador ? 5 + camada * 2 : 6 + camada * 3, cenario == 1, ehAtirador);
+                inimigos.Add(iniComum);
             }
+        }
 
         for (int i = 1; i < salas.Count; i++)
         {

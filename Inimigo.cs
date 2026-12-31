@@ -111,7 +111,9 @@ public class Inimigo : MonoBehaviour
 
     public void Criar(Jogo j, Jogador a, float vidaInicial, float danoBase, bool ehMortoVivo = false, bool ehAtirador = false, TipoInimigo tipoInimigo = TipoInimigo.Comum)
     {
-        jogo = j; alvo = a; vidaMax = vida = Mathf.Max(1f, vidaInicial); dano = danoBase;
+        jogo = j; alvo = a;
+        vidaMax = vida = Mathf.Max(1f, vidaInicial * 0.4f); // -60% de vida
+        dano = danoBase;
         mortoVivo = ehMortoVivo; atirador = ehAtirador; tipo = tipoInimigo;
         if (tipo == TipoInimigo.Lobo) velocidade = 6.2f;
         else if (tipo == TipoInimigo.Slime) velocidade = 3.2f;
