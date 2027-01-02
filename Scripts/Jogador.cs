@@ -55,6 +55,7 @@ public class Jogador : MonoBehaviour
     }
     readonly Dictionary<string, int> niveisCartas = new Dictionary<string, int>();
     float proximoGato;
+    float proximoColarFogo;
 
     // Poções de cura (tecla F)
     public int pocoesCura = 3;
@@ -330,6 +331,14 @@ public class Jogador : MonoBehaviour
     {
         if (!jogo || !jogo.Ativo || vida <= 0f) return;
 
+        int nvColar = NivelItem("colar_fogo");
+        if (nvColar > 0 && Time.time >= proximoColarFogo)
+        {
+            // Escala simples por nível do item (ex.: 2.6s no nv.1, mínimo 1.0s)
+            proximoColarFogo = Time.time + Mathf.Max(1.0f, 2.8f - nvColar * 0.2f);
+            DispararColarFogo(nvColar);
+        }
+
         // Regeneração
         if (regen > 0f && vida < vidaMax) vida = Mathf.Min(vidaMax, vida + regen * Time.deltaTime);
         energia = Mathf.Min(energiaMax, energia + (6f + pontos[3] * 0.5f) * Time.deltaTime);
@@ -464,6 +473,41 @@ public class Jogador : MonoBehaviour
             proximoAtaque = Time.time + cad;
             Atacar();
         }
+    }
+
+    void DispararColarFogo(int nivel)
+    {
+        // Mira no inimigo mais próximo; se não houver, usa a frente atual do jogador
+        Vector3 dir = transform.forward;
+        float menorDist = 14f;
+
+        if (jogo != null)
+        {
+            foreach (var ini in jogo.inimigos.ToArray())
+            {
+                if (!ini || ini.vida <= 0f) continue;
+                float d = Vector3.Distance(transform.position, ini.transform.position);
+                if (d < menorDist)
+                {
+                    menorDist = d;
+                    Vector3 diff = ini.transform.position - transform.position;
+                    diff.y = 0f;
+                    if (diff.sqrMagnitude > 0.01f) dir = diff.normalized;
+                }
+            }
+        }
+
+        float dano = 12f + pontos[3] * 1.2f + nivel * 5f;
+        float raio = 2.4f + (nivel - 1) * 0.25f;
+
+        var g = Jogo.Forma(
+            PrimitiveType.Sphere,
+            transform.position + dir * 0.9f + Vector3.up * 0.6f,
+            Vector3.one * 0.55f,
+            new Color(1f, 0.38f, 0.05f),
+            null
+        );
+        g.AddComponent<ProjetilExplosivoPistoleiro>().Criar(jogo, this, dir, dano, raio, 0.35f, false);
     }
 
     // Roda depois do Animator, então desfaz qualquer giro que o clipe tenha aplicado
